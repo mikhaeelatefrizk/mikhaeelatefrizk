@@ -1,21 +1,17 @@
-# Mikhaeel Atef Rizk
+# Mikhaeel Wahba
 
-**Mikhaeel Atef Rizk Wahba** · [@mikhaeelatefrizk](https://github.com/mikhaeelatefrizk) · Cairo, Egypt
+I build research software in Cairo. My work focuses on a question that comes up whenever I read a result or open a dataset. **Can another person trace this finding back to its source?**
 
-I build open-source software for computational biology, bioinformatics and reproducible research.
+[Portfolio and short films](https://mikhaeelwahba.vercel.app/) · [Research identity on ORCID](https://orcid.org/0009-0006-1069-9558)
 
-This GitHub profile is the main place to find my current public work.
+## Selected work
 
-## Selected projects
+| Project | What you can explore | Where to start |
+| --- | --- | --- |
+| [Affect labeling review](https://github.com/mikhaeelatefrizk/affect-labeling-review) | A preprint on putting feelings into words. The analysis pools eight physiological comparisons from six studies. One reviewer screened the papers. | [Data quality and missing decisions](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/QUALITY_REPORT.md) |
+| [Evidarium](https://github.com/mikhaeelatefrizk/evidarium) | An English and Arabic workspace for connecting papers, claims and manuscript citations. Still in development. | [Workspace guide](https://github.com/mikhaeelatefrizk/evidarium/blob/main/docs/release-0.8.md) |
+| [DNAse](https://github.com/mikhaeelatefrizk/dnase) | A local research preview for reading FASTA files and annotating intervals while preserving the original sequence. | [What the preview has been tested on](https://github.com/mikhaeelatefrizk/dnase/blob/main/VALIDATION.md) |
+| [Bindsight](https://github.com/mikhaeelatefrizk/bindsight) | A record of computational predictions, controls and withdrawn claims. Experimental binding remains unconfirmed. | [Validation notes](https://github.com/mikhaeelatefrizk/bindsight/blob/main/docs/validation-status.md) |
+| [Gulf genomics portfolio](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio) | Five AI-assisted research samples. Independent reproduction and scientific review remain open. | [Publication checklist](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/blob/main/PUBLICATION.md) |
 
-| Project | What you will find |
-| --- | --- |
-| [Bindsight](https://github.com/mikhaeelatefrizk/bindsight) | A workflow connecting human bulk RNA-seq analysis with computational protein binder design, with code, evidence and documented limitations. Predicted structures do not establish experimental binding. |
-| [Affect labeling review](https://github.com/mikhaeelatefrizk/affect-labeling-review) | A systematic review and meta-analysis project with manuscript, analysis code and data-quality documentation. Read the repository's limitations before reusing the findings or screening corpus. |
-| [Workout Tracker](https://github.com/mikhaeelatefrizk/workout-tracker) | An offline-first workout app that stores your training logs locally in your browser. |
-
-## Research identity
-
-[ORCID: 0009-0006-1069-9558](https://orcid.org/0009-0006-1069-9558)
-
-For each project's current status, setup instructions, evidence and limitations, use its linked repository.
+I publish as **Mikhaeel Atef Rizk Wahba**. For a question about a result or a reproducibility issue, please open an issue in the relevant repository.
