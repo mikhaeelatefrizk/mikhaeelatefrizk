@@ -1,0 +1,47 @@
+name: Portfolio browser checks
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - web-checks/**
+      - .github/workflows/portfolio-browsers.yml
+      - README.md
+  push:
+    branches: [main]
+    paths:
+      - web-checks/**
+      - .github/workflows/portfolio-browsers.yml
+      - README.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install only the browser test dependencies
+        run: |
+          python -m pip install -r web-checks/bindsight/requirements.txt -r web-checks/dnase/requirements.txt
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Bindsight guest experience
+        run: python -m pytest web-checks/bindsight -v --tb=short -k ${{ matrix.engine }}
+      - name: DNAse guest experience
+        if: ${{ !cancelled() }}
+        run: python -m pytest web-checks/dnase -v --tb=short -k ${{ matrix.engine }}
