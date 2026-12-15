@@ -46,6 +46,9 @@ def test_guest_entry_and_disclosures(page):
 def test_portfolio_round_trip(page, theme, changed):
     response = page.goto(f"{PORTFOLIO}/?theme={theme}#projects", wait_until="domcontentloaded")
     assert response and response.ok
+    # Wait for the portfolio's initial anchor scroll and web fonts before tapping.
+    expect(page.locator("html")).not_to_have_class(re.compile(r"\barriving\b"))
+    page.evaluate("() => document.fonts.ready.then(() => true)")
     projects = page.locator("#projects")
     open_tool = link(projects.locator(".pj-destinations"), "Open workbench in DNAse")
     expect(open_tool).to_have_attribute("href", f"{DNASE}/?theme={theme}")
@@ -62,8 +65,10 @@ def test_portfolio_round_trip(page, theme, changed):
     back = link(navigation(page), "All projects")
     expect(back).to_have_attribute("href", f"{PORTFOLIO}/?theme={changed}#projects")
     back.click()
-    expect(page).to_have_url(f"{PORTFOLIO}/?theme={changed}#projects")
+    # The portfolio applies the incoming theme, then replaces the temporary URL.
+    expect(page).to_have_url(f"{PORTFOLIO}/#projects")
     expect(page.locator("html")).to_have_attribute("data-theme", changed)
+    assert page.evaluate("() => localStorage.getItem('mr-theme')") == changed
     expect(projects.get_by_role("heading", name="Projects", exact=True)).to_be_in_viewport()
     check_layout(page)
 
