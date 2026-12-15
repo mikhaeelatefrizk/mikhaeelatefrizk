@@ -1,0 +1,90 @@
+name: Evidarium daily capture
+
+'on':
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+jobs:
+  capture:
+    if: >-
+      github.repository == 'mikhaeelatefrizk/mikhaeelatefrizk' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Request today's encrypted snapshot
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import http.client, json, os, re, socket, ssl, time
+          from urllib.parse import parse_qsl, quote, urlsplit
+
+          audience = 'https://evidarium.mikhaeelatef.chatgpt.site/account/recovery'
+
+          class Transient(Exception):
+              pass
+
+          def request(url, method, headers):
+              target = urlsplit(url)
+              if (target.scheme != 'https' or not target.hostname or target.port not in (None, 443)
+                      or target.username is not None or target.fragment):
+                  raise ValueError()
+              ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+              ctx.load_default_certs()
+              conn = http.client.HTTPSConnection(target.hostname, timeout=12, context=ctx)
+              try:
+                  path = target.path + ('?' + target.query if target.query else '')
+                  conn.request(method, path, headers=headers)
+                  with conn.getresponse() as res:
+                      if res.status in (408, 425, 429, 500, 502, 503, 504):
+                          raise Transient()
+                      if method == 'POST':
+                          if (res.status != 204 or res.getheader('Content-Length') not in (None, '0')
+                                  or res.getheader('Transfer-Encoding') is not None or res.read(1)):
+                              raise ValueError()
+                          return
+                      if res.status != 200:
+                          raise ValueError()
+                      raw = res.read(32769)
+                      if len(raw) > 32768:
+                          raise ValueError()
+                      value = json.loads(raw)['value']
+                      if not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', value):
+                          raise ValueError()
+                      return value
+              finally:
+                  conn.close()
+
+          def capture():
+              url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
+              parts = urlsplit(url)
+              if any(k.lower() == 'audience' for k, _ in parse_qsl(parts.query, keep_blank_values=True)):
+                  raise ValueError()
+              url += ('&' if parts.query else '?') + 'audience=' + quote(audience, safe='')
+              token = request(url, 'GET', {
+                  'Authorization': 'Bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']
+              })
+              request(audience, 'POST', {'X-Ev-Job': token})
+
+          try:
+              for wait in (0, 2, 5):
+                  time.sleep(wait)
+                  try:
+                      capture()
+                      break
+                  except (Transient, TimeoutError, ConnectionError, http.client.IncompleteRead):
+                      continue
+                  except socket.gaierror as exc:
+                      if exc.errno != socket.EAI_AGAIN:
+                          raise
+              else:
+                  raise Transient()
+          except Exception:
+              raise SystemExit('Daily snapshot request failed.') from None
+          print('Daily snapshot request acknowledged.')
+          PY
