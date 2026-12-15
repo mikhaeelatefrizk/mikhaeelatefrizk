@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 Mikhaeel Atef Rizk Wahba
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Public Bindsight checks. Never sign in, upload files or start a job."""
+
+import re
+
+from playwright.sync_api import expect
+from viewer_support import (
+    PORTFOLIO,
+    SITE,
+    assert_theme,
+    check_layout,
+    check_ready,
+    open_viewer,
+    sections,
+)
+
+
+def test_portfolio_round_trip(page):
+    """Follow the single project card, change the theme and return to Projects."""
+    page.goto(PORTFOLIO + "/?theme=light#projects", wait_until="domcontentloaded")
+    cards = page.locator("#projects .pj-card").filter(has_text="Bindsight")
+    expect(cards).to_have_count(1)
+    entry = cards.get_by_role("link", name="Explore results in Bindsight")
+    expect(entry).to_have_attribute("href", SITE + "/?theme=light")
+    entry.click()
+    expect(page).to_have_url(SITE + "/?theme=light")
+    expect(page.get_by_role("link", name="Explore results")).to_be_visible()
+    check_ready(page)
+    switch = assert_theme(page, "light")
+    before = page.locator("body").evaluate("el => getComputedStyle(el).backgroundColor")
+    switch.click()
+    expect(page).to_have_url(SITE + "/?theme=dark")
+    assert_theme(page, "dark")
+    page.wait_for_function(
+        "before => getComputedStyle(document.body).backgroundColor !== before", arg=before
+    )
+    footer = page.get_by_role("navigation", name="Portfolio sections")
+    expect(footer.get_by_role("link", name="Projects")).to_have_attribute(
+        "href", PORTFOLIO + "/?theme=dark#projects"
+    )
+    sections(page)
+    back = page.locator("#mw-navigation").get_by_role("link", name="All projects")
+    expect(back).to_have_attribute("href", PORTFOLIO + "/?theme=dark#projects")
+    back.click()
+    # The portfolio removes the theme parameter after applying it.
+    expect(page).to_have_url(PORTFOLIO + "/#projects")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(entry).to_have_attribute("href", SITE + "/?theme=dark")
+    expect(
+        page.locator("#projects").get_by_role("heading", name="Projects", exact=True)
+    ).to_be_in_viewport()
+    check_layout(page)
+
+
+def test_read_only_sections_and_history(page):
+    """Every public section has a title, a unique active route and no upload or sign-in form."""
+    open_viewer(page)
+    check_ready(page)
+    page.get_by_role("link", name="Explore results", exact=True).press("Enter")
+    expect(page).to_have_url(SITE + "/?theme=dark#structures")
+    expect(page.locator(".mw-plate")).to_be_hidden()
+    for fragment, label in [
+        ("evidence", "The evidence"),
+        ("methods", "Methods & sources"),
+        ("run", "Run locally"),
+        ("structures", "Structure explorer"),
+    ]:
+        nav = sections(page)
+        active = nav.locator('[aria-current="location"]')
+        expect(active).to_have_count(1)
+        expect(active).to_have_attribute("href", "#" + page.url.split("#")[1])
+        link = nav.get_by_role("link", name=re.compile(re.escape(label)))
+        expect(link).to_have_attribute("href", "#" + fragment)
+        link.click()
+        expect(page).to_have_url(SITE + "/?theme=dark#" + fragment)
+        expect(page).to_have_title(label + " · bindsight")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        expect(page.locator("main")).to_be_focused()
+        expect(page.locator("main .page:visible")).to_have_count(1)
+        expect(page.locator(f"#page-{fragment} h1")).to_be_visible()
+        expect(page.locator('form, input[type="file"], input[type="password"]')).to_have_count(0)
+        expect(
+            page.locator('a[href*="checkout"], a[href*="buy.stripe.com"], iframe[src*="checkout"]')
+        ).to_have_count(0)
+        assert_theme(page, "dark")
+        check_layout(page)
+    page.go_back()
+    expect(page.locator("#page-run h1")).to_be_visible()
+    page.go_forward()
+    expect(page.locator("#page-structures h1")).to_be_visible()
+
+
+def test_keyboard_and_rotation(page):
+    """Keyboard focus stays in the compact menu and returns to its opener."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    open_viewer(page, "/?theme=light#methods")
+    expect(page.locator(".mw-plate")).to_be_hidden()
+    expect(page.locator("#page-methods h1")).to_be_visible()
+    opener = page.get_by_role("button", name="Open section index")
+    for control in (opener, assert_theme(page, "light")):
+        box = control.bounding_box()
+        # Firefox reports a CSS size of 44 as 43.99999857 at some pixel ratios.
+        assert box is not None
+        assert round(min(box["width"], box["height"]), 3) >= 44
+    opener.press("Enter")
+    menu = page.get_by_role("dialog", name="Section index")
+    expect(menu).to_be_visible()
+    expect(opener).to_have_attribute("aria-expanded", "true")
+    expect(menu.get_by_role("button", name="Close")).to_be_focused()
+    first = menu.get_by_role("link", name="Mikhaeel Wahba")
+    last = menu.get_by_role("link", name=re.compile("Account & feedback"))
+    expect(last).to_have_attribute("target", "_blank")
+    expect(last).to_have_attribute("rel", re.compile(r"\bnoopener\b"))
+    expect(last).to_have_attribute(
+        "href",
+        "https://evidarium.mikhaeelatef.chatgpt.site/account?lang=en&theme=light&from=bindsight",
+    )
+    # WebKit's default tab order can omit anchors. Exercise both ends of the
+    # application's focus loop even when the OS skips links by default.
+    if page.context.browser.browser_type.name == "webkit":
+        first.focus()
+    else:
+        page.keyboard.press("Shift+Tab")
+    expect(first).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(last).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(first).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(opener).to_be_focused()
+    expect(opener).to_have_attribute("aria-expanded", "false")
+    if page.context.browser.browser_type.name == "chromium":
+        opener.click()
+    else:
+        opener.tap()
+    expect(menu).to_be_visible()
+    page.set_viewport_size({"width": 844, "height": 390})
+    expect(menu).to_be_visible()
+    return_link = menu.get_by_role("link", name="All projects")
+    return_link.scroll_into_view_if_needed()
+    expect(return_link).to_be_in_viewport()
+    page.set_viewport_size({"width": 1180, "height": 820})
+    expect(menu).to_be_hidden()
+    expect(page.get_by_role("navigation", name="Project sections")).to_be_visible()
+    expect(page.locator("#page-methods h1")).to_be_visible()
+    check_layout(page)
+
+
+def test_theme_preference_and_storage_denied(page):
+    """A theme persists across a fresh visit and remains usable without storage."""
+    open_viewer(page)
+    assert_theme(page, "dark").click()
+    assert_theme(page, "light")
+    open_viewer(page, "/")
+    assert_theme(page, "light").click()
+    assert_theme(page, "dark")
+    open_viewer(page, "/")
+    assert_theme(page, "dark")
+    page.add_init_script("""
+        Object.defineProperty(window, "localStorage", {
+            get() { throw new DOMException("Unavailable", "SecurityError"); }
+        });
+    """)
+    open_viewer(page, "/?theme=light")
+    assert_theme(page, "light").click()
+    assert_theme(page, "dark")
+    check_ready(page)
+
+
+def test_unavailable_data_and_retry(page):
+    """One local 503 must show an honest error, then retry against the live public service."""
+    page.route(
+        SITE + "/evidence.json",
+        lambda route: route.fulfill(status=503, content_type="application/json", body="{}"),
+        times=1,
+    )
+    open_viewer(page)
+    page.get_by_role("link", name="Explore results", exact=True).click()
+    alert = page.get_by_role("alert")
+    expect(alert).to_be_visible()
+    expect(alert).to_contain_text("No substitute results are shown")
+    expect(page.locator("#binder-list button")).to_have_count(0)
+    with page.expect_response(SITE + "/evidence.json") as recovered:
+        alert.get_by_role("button", name="Retry evidence").click()
+    assert recovered.value.status == 200
+    assert "application/json" in recovered.value.headers["content-type"]
+    check_ready(page)
+    expect(alert).to_be_hidden()
+    expect(page.locator("#binder-list button[aria-pressed=true]")).to_be_visible()
+    check_layout(page)
