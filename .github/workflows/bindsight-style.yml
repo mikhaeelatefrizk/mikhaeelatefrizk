@@ -1,0 +1,22 @@
+name: Bindsight presentation
+on:
+  pull_request:
+    paths: ['bindsight-site/**', '.github/workflows/bindsight-style.yml']
+  push:
+    branches: [main]
+    paths: ['bindsight-site/**', '.github/workflows/bindsight-style.yml']
+permissions:
+  contents: read
+jobs:
+  presentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node bindsight-site/check.mjs
