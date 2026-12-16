@@ -26,7 +26,7 @@ def test_guest_entry_and_disclosures(page):
     check_layout(page)
 
     # Verify the optional handoff without visiting the account service.
-    account = navigation(page).get_by_role("link", name=re.compile("Account & feedback .optional"))
+    account = link(navigation(page), "Account & feedback on Evidarium (optional, opens in a new tab)")
     address = urlsplit(account.get_attribute("href"))
     assert (address.scheme, address.netloc, address.path) == (
         "https",
