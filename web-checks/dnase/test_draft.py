@@ -7,13 +7,18 @@ from support import button, check_layout, visit
 NOTE = "Browser test note · تجربة"
 
 
-def open_notes(page):
+def open_notes(page, *, saved=False):
     visit(page)
     panel = page.locator("#deviceDraft")
-    expect(panel.locator("#draftState")).to_have_text("Session only")
+    # A stored draft is detected before the user opts in to restore it.
+    state = panel.locator("#draftState")
+    expect(state).to_have_attribute("role", "status")
+    expect(state).to_have_text("Draft on device" if saved else "Session only")
     panel.locator("summary").click()
     expect(panel).to_contain_text("One unencrypted draft")
-    expect(panel.get_by_role("status")).to_contain_text("No automatic saving")
+    message = panel.locator("#draftMessage")
+    expect(message).to_have_attribute("role", "status")
+    expect(message).to_contain_text("No automatic saving")
     field = page.get_by_role("textbox", name="Annotation label")
     expect(field).to_have_value("")
     check_layout(page)
@@ -38,7 +43,7 @@ def test_draft_requires_explicit_save_and_restore(page):
     expect(page.locator("#draftMessage")).to_contain_text("Draft saved in this browser")
     expect(page.locator("#draftState")).to_have_text("This browser")
     returning = page.context.new_page()
-    restored = open_notes(returning)
+    restored = open_notes(returning, saved=True)
     button(returning, "Resume draft").click()
     restore = button(returning, "Restore example draft")
     expect(restore).to_be_visible()
@@ -50,7 +55,9 @@ def test_draft_requires_explicit_save_and_restore(page):
     restore.click()
     expect(returning.locator("#draftMessage")).to_contain_text("Draft restored")
     expect(restored).to_have_value(NOTE)
-    expect(returning.locator("#draftState")).to_have_text("Session only")
+    expect(returning.locator("#draftState")).to_have_text("Draft on device")
+    expect(button(returning, "Remember this draft")).to_be_enabled()
+    expect(returning.locator("#draftMessage")).to_contain_text("This session is temporary")
     check_layout(returning)
 
     # Only confirm removal of the synthetic copy in this disposable guest profile.

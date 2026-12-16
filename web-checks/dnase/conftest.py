@@ -13,11 +13,13 @@ ASSETS = {
     DNASE: SHARED
     | {
         "/styles.css",
+        "/safekeeping.css",
         "/guide.css",
         "/navigation.js",
         "/helix.webp",
         "/icon.svg",
         "/app.js",
+        "/care.js",
         "/device-draft.js",
         "/worker-channel.js",
         "/worker.js",
