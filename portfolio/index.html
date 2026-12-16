@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f1ec">
+<title>Mikhaeel Wahba — Computational Biology</title>
+<meta name="description" content="Explore Mikhaeel Wahba’s open-source computational biology projects, research on affect labeling, and six short films about the evidence behind the work.">
+<meta name="author" content="Mikhaeel Wahba">
+<link rel="canonical" href="https://mikhaeelwahba.vercel.app/">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="Mikhaeel Wahba">
+<meta property="og:title" content="Mikhaeel Wahba — Computational Biology">
+<meta property="og:description" content="Research, open-source software and six short films, from a systematic review to a protein model.">
+<meta property="og:url" content="https://mikhaeelwahba.vercel.app/">
+<meta property="og:image" content="https://mikhaeelwahba.vercel.app/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mikhaeel Wahba, Computational Biology. A gold and charcoal illustration of a folded ribbon.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mikhaeel Wahba — Computational Biology">
+<meta name="twitter:description" content="Open-source research tools, a working paper and six short films.">
+<meta name="twitter:image" content="https://mikhaeelwahba.vercel.app/share.png">
+<meta name="twitter:image:alt" content="Mikhaeel Wahba, Computational Biology. A gold and charcoal illustration of a folded ribbon.">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="icon" href="/mark.png" type="image/png" sizes="256x256">
+<link rel="apple-touch-icon" href="/mark.png">
+<link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/study.png" as="image" fetchpriority="high">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/portfolio.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://mikhaeelwahba.vercel.app/","name":"Mikhaeel Wahba — Computational Biology","mainEntity":{"@type":"Person","@id":"https://mikhaeelwahba.vercel.app/#person","name":"Mikhaeel Wahba","url":"https://mikhaeelwahba.vercel.app/","sameAs":["https://github.com/mikhaeelatefrizk","https://orcid.org/0009-0006-1069-9558"],"knowsAbout":["Computational biology","Bioinformatics","Reproducible research"],"homeLocation":{"@type":"City","name":"Cairo, Egypt"}}}</script>
+<script defer src="/portfolio.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="read-progress" aria-hidden="true"></div>
+<aside class="spine" aria-label="Portfolio navigation">
+<a class="rail-brand" href="#intro" tabindex="-1" aria-hidden="true">Mikhaeel Wahba<span>Cairo, Egypt</span></a>
+<nav aria-label="Section index" class="rail-links"><a href="#about"><span class="index-num">01</span><span>About</span></a>
+<a href="#journey"><span class="index-num">02</span><span>Journey</span></a>
+<a href="#research"><span class="index-num">03</span><span>Research</span></a>
+<a href="#projects"><span class="index-num">04</span><span>Projects</span></a>
+<a href="#contact"><span class="index-num">05</span><span>Contact</span></a></nav>
+<button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+</aside>
+<header class="topbar">
+<a href="#intro" class="mobile-brand">Mikhaeel Wahba<span aria-hidden="true">.</span></a>
+<div><button class="theme-switch" type="button" aria-label="Switch to dark theme">
+ <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+ <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>
+<button type="button" class="index-button" id="open-index" aria-label="Open section index" aria-expanded="false" aria-controls="mobile-index"><span>Index</span><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button></div></header>
+<dialog id="mobile-index" class="mobile-index" aria-labelledby="menu-title">
+<div class="index-head"><a href="#intro" class="mobile-brand">Mikhaeel Wahba<span>.</span></a><button class="index-button" type="button" autofocus id="close-index" aria-label="Close section index">Close <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div>
+<div class="index-page"><p class="micro" id="menu-title">Contents <span aria-hidden="true">/</span> Portfolio</p>
+<nav aria-label="Mobile section index"><a href="#about"><span class="index-num">01</span><span>About</span></a>
+<a href="#journey"><span class="index-num">02</span><span>Journey</span></a>
+<a href="#research"><span class="index-num">03</span><span>Research</span></a>
+<a href="#projects"><span class="index-num">04</span><span>Projects</span></a>
+<a href="#contact"><span class="index-num">05</span><span>Contact</span></a></nav>
+<div class="index-foot"><a href="mailto:mikhaeelwahba@gmail.com">mikhaeelwahba@gmail.com</a><a href="tel:+201210219945">+20 121 021 9945</a></div></div>
+</dialog>
+<main id="main" tabindex="-1">
+<section id="intro" class="hero" tabindex="-1" aria-labelledby="owner-name">
+<div class="hero-art" aria-hidden="true">
+<svg viewBox="737 74 612 798" focusable="false" preserveAspectRatio="xMidYMid meet">
+<defs><clipPath id="engraving"><rect x="737" y="74" width="612" height="798"/></clipPath></defs>
+<image clip-path="url(#engraving)" href="/study.png" width="1363" height="936"/>
+</svg></div>
+<div class="shell"><div class="hero-copy">
+<p class="micro hero-eyebrow"><span class="little-rule" aria-hidden="true"></span>Computational biology <b>·</b> Cairo</p>
+<h1 id="owner-name" aria-label="Mikhaeel Wahba"><span>Mikhaeel</span> <span>Wahba</span></h1>
+<div class="diamond-line" aria-hidden="true"></div>
+<p class="hero-lead">A protein model can look convincing before anyone has tested it. I build open-source tools that let you trace a prediction back to the evidence behind it.</p>
+<a class="continue" href="#about"><span class="cue-line"></span>Continue <span aria-hidden="true">↓</span></a>
+</div></div>
+<div class="plate-caption"><span>Fig. 01</span><i aria-hidden="true"></i> Ribbon fold study</div>
+</section>
+<section class="chapter" id="about" tabindex="-1" aria-labelledby="about-heading">
+  <div class="shell">
+    <header class="chapter-heading">
+      <span class="micro section-marker">§ 01</span>
+      <h2 id="about-heading">About</h2>
+    </header>
+    <div class="about-grid">
+      <div>
+        <p class="about-lead">I like being able to follow a sentence in a paper back to the numbers behind it.</p>
+        <div class="about-copy">
+          <p>I’m Mikhaeel Wahba. I build open-source research software in Cairo.</p>
+          <p>In my own review of affect labeling, I could reconstruct the literature search, but I couldn’t recover every decision I’d made about which papers to include. I left the unresolved records marked “unknown.”</p>
+          <p>That gap is one reason I care about what research software saves. Months after an analysis, I want to be able to see which inputs I used and why I made each choice.</p>
+        </div>
+        <dl class="about-facts">
+          <div><dt>Based in</dt><dd>Cairo, Egypt</dd></div>
+          <div><dt>GitHub</dt><dd><a href="https://github.com/mikhaeelatefrizk" target="_blank" rel="noopener noreferrer">@mikhaeelatefrizk <span aria-hidden="true">↗</span></a></dd></div>
+          <div><dt>ORCID</dt><dd><a href="https://orcid.org/0009-0006-1069-9558" target="_blank" rel="noopener noreferrer" aria-label="ORCID 0009-0006-1069-9558">0009-0006-1069-9558 <span aria-hidden="true">↗</span></a></dd></div>
+        </dl>
+      </div>
+      <aside class="about-notes" aria-label="Questions behind my projects">
+        <div>
+          <h3>Reading a paper</h3>
+          <p>In <a data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/?lang=en">Evidarium</a>, I can record why I included a paper and revisit that decision when I write up the review.</p>
+        </div>
+        <div>
+          <h3>Interpreting a model</h3>
+          <p>With <a data-workspace href="https://bindsight-research.mikhaeelatef.chatgpt.site/">Bindsight</a>, I can inspect a predicted protein complex alongside the record of how the model produced it.</p>
+        </div>
+        <div>
+          <h3>Annotating a sequence</h3>
+          <p>In <a data-workspace href="https://dnase.mikhaeelatef.chatgpt.site/">DNAse</a>, I can mark an interval and share my observation while leaving the original sequence intact.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="journey" tabindex="-1" aria-labelledby="journey-heading">
+  <div class="shell">
+    <header class="chapter-heading">
+      <span class="micro section-marker">§ 02</span>
+      <h2 id="journey-heading">Journey</h2>
+      <p>Each date marks a publication or software release.</p>
+    </header>
+    <ol class="journey-list" role="list" aria-label="Publications and software releases">
+      <li data-project="affect-labeling-review">
+        <time datetime="2026-09-04">4 Sep 2026</time>
+        <div>
+          <a class="micro journey-source" href="https://github.com/mikhaeelatefrizk/affect-labeling-review/releases/tag/v1.1.1" target="_blank" rel="noopener noreferrer" aria-label="Preprint v1.1.1 release on GitHub">Preprint · v1.1.1 <span aria-hidden="true">↗</span></a>
+          <h3><a href="https://doi.org/10.5281/zenodo.22306449" target="_blank" rel="noopener noreferrer">Putting feelings into words <span aria-hidden="true">↗</span></a></h3>
+          <p>I published my systematic review and meta-analysis of affect labeling on Zenodo, alongside the code and data.</p>
+        </div>
+      </li>
+      <li data-project="bindsight">
+        <time datetime="2026-11-01">1 Nov 2026</time>
+        <div>
+          <a class="micro journey-source" href="https://github.com/mikhaeelatefrizk/bindsight/releases/tag/v0.3.8" target="_blank" rel="noopener noreferrer" aria-label="Software · v0.3.8 release on GitHub">Software · v0.3.8 <span aria-hidden="true">↗</span></a>
+          <h3><a data-workspace href="https://bindsight-research.mikhaeelatef.chatgpt.site/">Bindsight <span aria-hidden="true">→</span></a></h3>
+          <p>I released a workspace for tracing protein predictions back to the research behind them. The predictions still need experimental confirmation.</p>
+        </div>
+      </li>
+      <li data-project="evidarium">
+        <time datetime="2026-12-16">16 Dec 2026</time>
+        <div>
+          <a class="micro journey-source" data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en&amp;guide=masters" aria-label="Public beta, try the guided review in Evidarium">Public beta · Guided review <span aria-hidden="true">→</span></a>
+          <h3><a data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/?lang=en">Evidarium <span aria-hidden="true">→</span></a></h3>
+          <p>I opened Evidarium for public testing in English and Arabic. You can screen papers, record your reasons and export your review for free.</p>
+        </div>
+      </li>
+    </ol>
+    <div class="journey-current">
+      <h3 id="journey-current-heading">Work in progress</h3>
+      <ul role="list" aria-labelledby="journey-current-heading">
+        <li data-project="dnase">
+          <a data-workspace href="https://dnase.mikhaeelatef.chatgpt.site/">DNAse <span aria-hidden="true">→</span></a>
+          <a class="micro" href="https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer" aria-label="Research preview v0.1.0 on GitHub">Research preview <span aria-hidden="true">↗</span></a>
+        </li>
+        <li data-project="gulf-genomics-portfolio">
+          <a href="https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio" target="_blank" rel="noopener noreferrer">Gulf Genomics Portfolio <span aria-hidden="true">↗</span></a>
+          <a class="micro" href="https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/blob/main/PUBLICATION.md" target="_blank" rel="noopener noreferrer">Under review <span aria-hidden="true">↗</span></a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="chapter" id="research" tabindex="-1" aria-labelledby="research-heading">
+  <div class="shell">
+    <header class="chapter-heading">
+      <span class="micro section-marker">§ 03</span>
+      <h2 id="research-heading">Research</h2>
+      <p>Does naming a feeling change how the body responds?</p>
+    </header>
+    <details class="research-paper">
+      <summary aria-controls="review-panel">
+        <span class="paper-index" aria-hidden="true">01</span>
+        <span>
+          <span class="paper-title" id="review-title">Putting feelings into words: A systematic review and meta-analysis of affect labeling</span>
+          <span class="paper-author">Mikhaeel Wahba · Zenodo · 2026</span>
+          <span class="paper-status micro"><span>Preprint</span><span>Not peer reviewed</span></span>
+        </span>
+        <span class="paper-toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="paper-content" id="review-panel" role="region" aria-labelledby="review-title">
+        <div>
+          <p>I combined eight estimates of physiological responses from six studies. On average, responses were lower when participants named their feelings. Three estimates came from one study, and the prediction interval included zero. The effect could differ in a new study.</p>
+          <p>I screened the papers alone, so I couldn’t measure agreement between reviewers. In the reconstructed search, I could link 14 of 3,892 records to included papers. The other 3,878 retain the label “unknown.”</p>
+          <div class="paper-actions">
+            <a href="https://doi.org/10.5281/zenodo.20109595" target="_blank" rel="noopener noreferrer">Read the preprint <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/mikhaeelatefrizk/affect-labeling-review" target="_blank" rel="noopener noreferrer">Code and data <span aria-hidden="true">↗</span></a>
+            <a href="#repo-film-affect-labeling-review">Watch project film <span aria-hidden="true">↘</span></a>
+            <button type="button" id="copy-citation" hidden>Copy citation</button>
+          </div>
+          <p class="paper-copy-status" role="status" aria-atomic="true" id="citation-status"></p>
+          <p class="paper-citation" id="review-citation" tabindex="0">Wahba, M. A. R. (2026). Putting feelings into words: A systematic review and meta-analysis of affect labeling (v1.1.1). Zenodo. https://doi.org/10.5281/zenodo.20109595</p>
+        </div>
+        <dl class="paper-meta">
+          <div><dt>Revision</dt><dd>v1.1.1 · <time datetime="2026-09-04">4 September 2026</time></dd></div>
+          <div><dt>DOI</dt><dd><a href="https://doi.org/10.5281/zenodo.20109595" target="_blank" rel="noopener noreferrer">10.5281/zenodo.20109595 <span aria-hidden="true">↗</span></a></dd></div>
+          <div><dt>Method</dt><dd>Random-effects meta-analysis</dd></div>
+          <div><dt>Screening</dt><dd><a href="https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/main/data/screening/README.md" target="_blank" rel="noopener noreferrer">How I reconstructed the log <span aria-hidden="true">↗</span></a></dd></div>
+        </dl>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="projects" class="chapter" tabindex="-1" aria-labelledby="projects-heading">
+<div class="shell">
+<header class="chapter-heading"><span class="micro section-marker">§ 04</span>
+<h2 id="projects-heading">Projects</h2>
+<p>Explore the software and research samples, or <a href="#repository-archive">watch the six short films <span aria-hidden="true">↓</span></a>.</p>
+</header>
+<div class="pj-gallery">
+  <div class="pj-filters" role="group" aria-label="Filter project cards" hidden>
+    <button type="button" data-filter="all" aria-pressed="true" aria-controls="project-cards">All <span>4</span></button>
+    <button type="button" data-filter="software" aria-pressed="false" aria-controls="project-cards">Software <span>3</span></button>
+    <button type="button" data-filter="samples" aria-pressed="false" aria-controls="project-cards">Work samples <span>1</span></button>
+    <span class="pj-status" role="status"></span>
+  </div>
+  <div id="project-cards" class="pj-grid">
+    <article class="pj-card pj-featured" data-kind="software">
+      <div class="pj-copy">
+        <p class="pj-meta"><span>Software</span><span>2026</span></p>
+        <h3><a href="https://github.com/mikhaeelatefrizk/bindsight" data-sheet="project-bindsight">Bindsight</a></h3>
+        <p class="pj-summary">Explore published predictions and inspect the evidence behind each one for free. The public viewer is read-only.</p>
+        <p class="pj-tools"><span>Python</span><span>RNA-seq</span><span>Provenance</span></p>
+        <div class="pj-destinations">
+          <span class="pj-cue" aria-hidden="true">View on GitHub</span>
+          <a class="pj-open" data-workspace href="https://bindsight-research.mikhaeelatef.chatgpt.site/" aria-label="Explore results in Bindsight">Explore results <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </article>
+    <article class="pj-card pj-left" data-kind="software">
+      <div class="pj-copy">
+        <p class="pj-meta"><span>Software</span><span>2026</span></p>
+        <h3><a href="https://github.com/mikhaeelatefrizk/evidarium" data-sheet="project-evidarium">Evidarium</a></h3>
+        <p class="pj-summary">Try the public beta in English or Arabic. Screen your own references or explore five sample papers for free, without signing in.</p>
+        <p class="pj-tools"><span>TypeScript</span><span>Literature review</span></p>
+        <div class="pj-destinations">
+          <span class="pj-cue" aria-hidden="true">View on GitHub</span>
+          <a class="pj-open" data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/?lang=en" aria-label="Screen references in Evidarium">Screen references <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </article>
+    <article class="pj-card pj-right" data-kind="software">
+      <div class="pj-copy">
+        <p class="pj-meta"><span>Software</span><span>2026</span></p>
+        <h3><a href="https://github.com/mikhaeelatefrizk/dnase" data-sheet="project-dnase">DNAse</a></h3>
+        <p class="pj-summary">Open and annotate a FASTA file for free, without signing in. Your work stays in this tab until you export it.</p>
+        <p class="pj-tools"><span>JavaScript</span><span>Annotation</span></p>
+        <div class="pj-destinations">
+          <span class="pj-cue" aria-hidden="true">View on GitHub</span>
+          <a class="pj-open" data-workspace href="https://dnase.mikhaeelatef.chatgpt.site/" aria-label="Open workbench in DNAse">Open workbench <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </article>
+    <article class="pj-card" data-kind="samples">
+      <div class="pj-copy">
+        <p class="pj-meta"><span>Work samples</span><span>2026</span></p>
+        <h3><a href="https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio" data-sheet="project-gulf">Gulf Genomics Portfolio</a></h3>
+        <p class="pj-summary">Five genomics work samples under review. AI generated the code, ran the analyses and drafted the text. Independent verification is pending.</p>
+        <p class="pj-tools"><span>Pharmacogenomics</span><span>RNA-seq</span><span>Benchmarking</span></p>
+        <span class="pj-cue" aria-hidden="true">View on GitHub</span>
+      </div>
+    </article>
+  </div>
+  <dialog class="pj-dialog" id="project-bindsight" aria-labelledby="pj-bindsight-title">
+    <div class="pj-sheet">
+      <header class="pj-bar">
+        <button class="pj-close" type="button" aria-label="Close project details" autofocus>×</button>
+        <p class="pj-meta"><span>Software</span>2026</p>
+      </header>
+      <h3 id="pj-bindsight-title">Bindsight</h3>
+      <div class="pj-detail">
+        <div><h4>The question</h4><p>What evidence sits behind a convincing protein model? The image alone leaves out the assumptions and data that shaped the prediction.</p></div>
+        <div><h4>The project</h4><p>Explore published results, trace a prediction to its inputs and inspect the assumptions behind it. The public viewer needs no account. Running a new analysis requires separate local software.</p></div>
+      </div>
+      <figure>
+        <svg class="pj-diagram" role="img" aria-label="The analysis record links source data to the predicted interaction and its supporting report." viewBox="0 0 320 196">
+          <rect x="85" y="6" width="150" height="32"/>
+          <rect class="pj-highlight" x="85" y="68" width="150" height="32"/>
+          <rect x="6" y="136" width="145" height="50"/>
+          <rect class="pj-highlight" x="169" y="136" width="145" height="50"/>
+          <path d="M160 38v24m0 38v18m-82 12v-12h163v12"/>
+          <path class="pj-tips" d="M156 62h8l-4 6zM74 130h8l-4 6zM237 130h8l-4 6z"/>
+          <text x="160" y="26">Source data</text>
+          <text x="160" y="88">Analysis record</text>
+          <text x="78" y="158">Predicted<tspan x="78" dy="14">interaction</tspan></text>
+          <text x="241" y="158">Evidence<tspan x="241" dy="14">report</tspan></text>
+        </svg>
+        <figcaption>Experimental confirmation of binding remains an open question.</figcaption>
+      </figure>
+      <footer>
+        <p class="pj-tools"><span>Python</span><span>RNA-seq</span><span>Provenance</span></p>
+        <div class="pj-actions">
+          <a class="pj-open" data-workspace href="https://bindsight-research.mikhaeelatef.chatgpt.site/" aria-label="Explore results in Bindsight">Explore results <span aria-hidden="true">→</span></a>
+          <a href="#repo-film-bindsight">Watch project film <span aria-hidden="true">↘</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/bindsight/blob/main/docs/validation-status.md" target="_blank" rel="noopener noreferrer">Validation notes <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/bindsight" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+  <dialog class="pj-dialog" id="project-evidarium" aria-labelledby="pj-evidarium-title">
+    <div class="pj-sheet">
+      <header class="pj-bar">
+        <button class="pj-close" type="button" aria-label="Close project details" autofocus>×</button>
+        <p class="pj-meta"><span>Software</span>2026</p>
+      </header>
+      <h3 id="pj-evidarium-title">Evidarium</h3>
+      <div class="pj-detail">
+        <div><h4>The question</h4><p>A colleague asks which line in a paper supports your conclusion. Can you find the passage and explain why you included the study?</p></div>
+        <div><h4>The project</h4><p>Import RIS or CSL JSON references, record decisions and export a backup. Solo screening runs in your browser without an account. The five-paper example uses illustrative decisions.</p></div>
+      </div>
+      <figure>
+        <svg class="pj-diagram" role="img" aria-label="A reviewer uses the reference and eligibility criteria to record a screening decision." viewBox="0 0 320 196">
+          <rect x="6" y="6" width="145" height="32"/>
+          <rect x="169" y="6" width="145" height="32"/>
+          <rect class="pj-highlight" x="85" y="78" width="150" height="32"/>
+          <rect x="70" y="140" width="180" height="46"/>
+          <path d="M78 38v16h163V38M160 54v18m0 38v24"/>
+          <path class="pj-tips" d="M156 72h8l-4 6zM156 134h8l-4 6z"/>
+          <text x="78" y="26">Source paper</text>
+          <text x="241" y="26">Criteria</text>
+          <text x="160" y="98">Reviewer</text>
+          <text x="160" y="160">Recorded<tspan x="160" dy="14">screening decision</tspan></text>
+        </svg>
+        <figcaption>Solo screening is open for public testing. Private teams need approval and a verified account for each reviewer.</figcaption>
+      </figure>
+      <footer>
+        <p class="pj-tools"><span>TypeScript</span><span>Literature review</span></p>
+        <div class="pj-actions">
+          <a class="pj-open" data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/?lang=en" aria-label="Screen references in Evidarium">Screen references <span aria-hidden="true">→</span></a>
+          <a href="#repo-film-evidarium">Watch project film <span aria-hidden="true">↘</span></a>
+          <a data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/screening/public-papers?lang=en">Five-paper example <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/evidarium" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+  <dialog class="pj-dialog" id="project-dnase" aria-labelledby="pj-dnase-title">
+    <div class="pj-sheet">
+      <header class="pj-bar">
+        <button class="pj-close" type="button" aria-label="Close project details" autofocus>×</button>
+        <p class="pj-meta"><span>Software</span>2026</p>
+      </header>
+      <h3 id="pj-dnase-title">DNAse</h3>
+      <div class="pj-detail">
+        <div><h4>The question</h4><p>How do you point a colleague to one stretch of a long record and keep the original sequence intact?</p></div>
+        <div><h4>The project</h4><p>DNAse reads your file on this device. Export a .dnase workspace before closing or reloading the tab to keep the original file and annotations together. Downloads are unencrypted.</p></div>
+      </div>
+      <figure>
+        <svg class="pj-diagram" role="img" aria-label="The sequence remains unchanged while the viewer records notes in a separate annotation layer." viewBox="0 0 320 196">
+          <rect x="85" y="6" width="150" height="32"/>
+          <rect class="pj-highlight" x="60" y="68" width="200" height="46"/>
+          <rect x="85" y="144" width="150" height="46"/>
+          <path d="M160 38v24m0 52v24"/>
+          <path class="pj-tips" d="M156 62h8l-4 6zM156 138h8l-4 6z"/>
+          <text x="160" y="26">FASTA record</text>
+          <text x="160" y="88">Separate<tspan x="160" dy="14">annotation layer</tspan></text>
+          <text x="160" y="171">Descriptive report</text>
+        </svg>
+        <figcaption>Research preview 0.1.0 supports descriptive inspection for research and education. It has no clinical use.</figcaption>
+      </figure>
+      <footer>
+        <p class="pj-tools"><span>JavaScript</span><span>Annotation</span></p>
+        <div class="pj-actions">
+          <a class="pj-open" data-workspace href="https://dnase.mikhaeelatef.chatgpt.site/" aria-label="Open workbench in DNAse">Open workbench <span aria-hidden="true">→</span></a>
+          <a href="#repo-film-dnase">Watch project film <span aria-hidden="true">↘</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/dnase/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Preview release <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+  <dialog class="pj-dialog" id="project-gulf" aria-labelledby="pj-gulf-title">
+    <div class="pj-sheet">
+      <header class="pj-bar">
+        <button class="pj-close" type="button" aria-label="Close project details" autofocus>×</button>
+        <p class="pj-meta"><span>Work samples</span>2026</p>
+      </header>
+      <h3 id="pj-gulf-title">Gulf Genomics Portfolio</h3>
+      <div class="pj-detail">
+        <div><h4>The question</h4><p>What happens when a paper’s abstract and figure give different numbers? The Gulf pharmacogenomics sample traces both readings to the original study.</p></div>
+        <div><h4>The collection</h4><p>Five work samples document their sources, reported results and limitations. AI generated the code, ran the analyses and drafted the text. Independent checks are pending.</p></div>
+      </div>
+      <figure>
+        <svg class="pj-diagram" role="img" aria-label="One source paper gives two readings in its abstract and figure. Their discrepancy remains under review." viewBox="0 0 320 196">
+          <rect x="85" y="6" width="150" height="32"/>
+          <rect x="6" y="76" width="145" height="32"/>
+          <rect x="169" y="76" width="145" height="32"/>
+          <rect class="pj-highlight" x="70" y="146" width="180" height="44"/>
+          <path d="M160 38v16m-82 16V54h163v16M78 108v18h163v-18m-81 18v14"/>
+          <path class="pj-tips" d="M74 70h8l-4 6zM237 70h8l-4 6zM156 140h8l-4 6z"/>
+          <text x="160" y="26">Source paper</text>
+          <text x="78" y="96">Abstract</text>
+          <text x="241" y="96">Figure</text>
+          <text x="160" y="165">Discrepancy<tspan x="160" dy="14">under review</tspan></text>
+        </svg>
+        <figcaption>The two figures remain open to review. The collection is unpublished and carries no claim of independent replication.</figcaption>
+      </figure>
+      <footer>
+        <p class="pj-tools"><span>Pharmacogenomics</span><span>RNA-seq</span><span>Benchmarking</span></p>
+        <div class="pj-actions">
+          <a href="#repo-film-gulf-genomics-portfolio">Watch project film <span aria-hidden="true">↘</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/blob/main/PUBLICATION.md" target="_blank" rel="noopener noreferrer">Review status <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+</div>
+
+<aside class="build-notes" aria-label="Build notes">
+<div><h3 class="micro">Version history</h3><p>A release tag lets readers return to the code that accompanied a particular report.</p></div>
+<div><h3 class="micro">Source files</h3><p>Keeping an annotation separate makes it possible to revisit the original record.</p></div>
+<div><h3 class="micro">Review decisions</h3><p>A recorded passage gives the next reviewer a place to start checking a claim.</p></div>
+<div><h3 class="micro">Open questions</h3><p>Validation notes explain which checks were run and what remains uncertain.</p></div>
+</aside>
+<section class="repo-archive" aria-labelledby="archive-title" id="repository-archive" tabindex="-1">
+<header class="archive-head">
+<div><p class="micro section-marker">Field films <span aria-hidden="true">/</span> 06</p><h3 id="archive-title">The repository shelf</h3></div>
+<a href="https://github.com/mikhaeelatefrizk?tab=repositories" target="_blank" rel="noopener noreferrer">GitHub index ↗</a>
+</header>
+<p class="archive-lead">Each film starts with a question and ends with a link to the work. Choose a title to jump straight to it.</p>
+<nav aria-label="Film index" class="film-index"><a href="#repo-film-affect-labeling-review"><span class="micro">01</span>Affect labeling</a>
+<a href="#repo-film-evidarium"><span class="micro">02</span>Evidarium</a>
+<a href="#repo-film-dnase"><span class="micro">03</span>DNAse</a>
+<a href="#repo-film-bindsight"><span class="micro">04</span>Bindsight</a>
+<a href="#repo-film-gulf-genomics-portfolio"><span class="micro">05</span>Gulf Genomics</a>
+<a href="#repo-film-mikhaeelatefrizk"><span class="micro">06</span>GitHub profile</a></nav>
+<ol class="films"><li class="film" data-repository="affect-labeling-review" id="repo-affect-labeling-review">
+ <div class="film-text"><p class="micro">01 / Working paper</p>
+ <h4>Putting feelings into words</h4><p class="question">Does naming a feeling change it?</p>
+ 
+ <details><summary aria-label="Read the field note for Putting feelings into words">Read the field note</summary>
+ <p>Imagine the moment before a talk. Your pulse starts to race. You call it nerves. The review asks what happens next, and whether the changes people feel match what researchers measure.</p><p class="limit">This preprint awaits peer review. The original screening decisions were only partly recoverable.</p></details>
+ <a href="https://github.com/mikhaeelatefrizk/affect-labeling-review" target="_blank" rel="noopener noreferrer" aria-label="Open affect-labeling-review on GitHub">GitHub ↗</a>
+ </div>
+ <figure>
+ <video src="/films/affect-labeling-review.mp4" width="1920" height="1080" controls playsinline preload="none" poster="/films/affect-labeling-review.jpg" id="repo-film-affect-labeling-review" tabindex="0" aria-label="Putting feelings into words — project film" aria-describedby="caption-affect-labeling-review"><track kind="captions" src="/films/affect-labeling-review.vtt" label="English captions" srclang="en">The transcript follows this player.</video>
+ <figcaption id="caption-affect-labeling-review">Field film 01 · 24.6 s · AI-generated illustrative footage</figcaption>
+ <p class="play-fallback" hidden>Playback is unavailable. <a href="/films/affect-labeling-review.mp4">Open the MP4</a> or read the transcript below.</p>
+ <details class="archive-transcript"><summary aria-label="Read film transcript for Putting feelings into words">Read film transcript</summary>
+ <p>Working paper: Putting feelings into words. Does naming a feeling change it?</p><p>One question, many studies. A systematic review and meta-analysis asks how putting feelings into words relates to emotional responses. Manuscript · Analysis code · Screening data.</p><p>Unknown is not the same as excluded. The original screening decisions were not preserved in shareable form; the derived log marks 3,878 records unknown. Not yet peer reviewed.</p><p>Source: github.com/mikhaeelatefrizk/affect-labeling-review</p><p>The footage is AI-generated illustration, not a recording of the work itself. There is no narration or music.</p></details>
+ </figure></li>
+<li class="film" data-repository="evidarium" id="repo-evidarium">
+ <div class="film-text"><p class="micro">02 / Research software</p>
+ <h4>Evidarium</h4><p class="question">Which line in the paper supports that sentence?</p>
+ 
+ <details><summary aria-label="Read the field note for Evidarium">Read the field note</summary>
+ <p>A reviewer asks about a sentence you wrote weeks ago. This film imagines a wider research workspace. In the public beta, you can screen references and export your decisions.</p><p class="limit">The five-paper example includes sample decisions. To work with a second reviewer, request free team access.</p></details>
+ <a class="pj-open" data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/?lang=en" aria-label="Screen references in Evidarium">Screen references <span aria-hidden="true">→</span></a>
+ <a href="https://github.com/mikhaeelatefrizk/evidarium" target="_blank" rel="noopener noreferrer" aria-label="Open evidarium on GitHub">GitHub ↗</a>
+ </div>
+ <figure>
+ <video src="/films/evidarium.mp4" width="1920" height="1080" controls playsinline preload="none" poster="/films/evidarium.jpg" id="repo-film-evidarium" tabindex="0" aria-label="Evidarium — project film" aria-describedby="caption-evidarium"><track kind="captions" src="/films/evidarium.vtt" label="English captions" srclang="en">The transcript follows this player.</video>
+ <figcaption id="caption-evidarium">Field film 02 · 23.5 s · AI-generated concept film · Some features are illustrative</figcaption>
+ <p class="play-fallback" hidden>Playback is unavailable. <a href="/films/evidarium.mp4">Open the MP4</a> or read the transcript below.</p>
+ <details class="archive-transcript"><summary aria-label="Read film transcript for Evidarium">Read film transcript</summary>
+ <p>Research software: Evidarium. Which line in the paper supports that sentence?</p><p>Back to the passage. Evidarium connects papers, original files, screening decisions, explicit evidence, and recorded computation in one workspace. Literature · Evidence · Computation.</p><p>A trail is not a verdict. An exact quote match proves text presence, not scientific truth. Evidarium 0.8 is a development release.</p><p>Source: github.com/mikhaeelatefrizk/evidarium</p><p>The footage is AI-generated illustration, not a recording of the work itself. There is no narration or music.</p></details>
+ </figure></li>
+<li class="film" data-repository="dnase" id="repo-dnase">
+ <div class="film-text"><p class="micro">03 / Local workbench</p>
+ <h4>DNAse</h4><p class="question">Can you leave a note without changing the original?</p>
+ 
+ <details><summary aria-label="Read the field note for DNAse">Read the field note</summary>
+ <p>One part of a long sequence catches your eye. You can mark that interval, change your mind and remove the annotation. The underlying record stays intact.</p><p class="limit">This research preview is for education and research. Export before leaving the tab to keep your notes. Downloads are unencrypted.</p></details>
+ <a class="pj-open" data-workspace href="https://dnase.mikhaeelatef.chatgpt.site/" aria-label="Open workbench in DNAse">Open workbench <span aria-hidden="true">→</span></a>
+ <a href="https://github.com/mikhaeelatefrizk/dnase" target="_blank" rel="noopener noreferrer" aria-label="Open dnase on GitHub">GitHub ↗</a>
+ </div>
+ <figure>
+ <video src="/films/dnase.mp4" width="1920" height="1080" controls playsinline preload="none" poster="/films/dnase.jpg" id="repo-film-dnase" tabindex="0" aria-label="DNAse — project film" aria-describedby="caption-dnase"><track kind="captions" src="/films/dnase.vtt" label="English captions" srclang="en">The transcript follows this player.</video>
+ <figcaption id="caption-dnase">Field film 03 · 24.9 s · AI-generated illustrative footage</figcaption>
+ <p class="play-fallback" hidden>Playback is unavailable. <a href="/films/dnase.mp4">Open the MP4</a> or read the transcript below.</p>
+ <details class="archive-transcript"><summary aria-label="Read film transcript for DNAse">Read film transcript</summary>
+ <p>Local-first workbench: DNAse. Can you leave a note without changing the original?</p><p>A note in the margin. A local-first DNA FASTA workbench: browse records, annotate intervals without changing sequence letters, and export descriptive results another person can check. FASTA · Annotation · Export.</p><p>The mark lifts. The record stays. Research preview v0.1.0, for research and education, not for clinical decisions. It does not edit sequences, predict genes, or make diagnoses.</p><p>Source: github.com/mikhaeelatefrizk/dnase</p><p>The footage is AI-generated illustration, not a recording of the work itself. There is no narration or music.</p></details>
+ </figure></li>
+<li class="film" data-repository="bindsight" id="repo-bindsight">
+ <div class="film-text"><p class="micro">04 / Computational biology</p>
+ <h4>Bindsight</h4><p class="question">When does a prediction become evidence?</p>
+ 
+ <details><summary aria-label="Read the field note for Bindsight">Read the field note</summary>
+ <p>A promising score is less persuasive if a control can achieve it too. The validation notes explain why the project withdrew one measure of design quality after a control check.</p><p class="limit">Experimental binding remains unconfirmed. The online viewer shows published results. New analyses run separately on your computer.</p></details>
+ <a class="pj-open" data-workspace href="https://bindsight-research.mikhaeelatef.chatgpt.site/" aria-label="Explore results in Bindsight">Explore results <span aria-hidden="true">→</span></a>
+ <a href="https://github.com/mikhaeelatefrizk/bindsight" target="_blank" rel="noopener noreferrer" aria-label="Open bindsight on GitHub">GitHub ↗</a>
+ </div>
+ <figure>
+ <video src="/films/bindsight.mp4" width="1920" height="1080" controls playsinline preload="none" poster="/films/bindsight.jpg" id="repo-film-bindsight" tabindex="0" aria-label="Bindsight — project film" aria-describedby="caption-bindsight"><track kind="captions" src="/films/bindsight.vtt" label="English captions" srclang="en">The transcript follows this player.</video>
+ <figcaption id="caption-bindsight">Field film 04 · 24.7 s · AI-generated illustrative footage</figcaption>
+ <p class="play-fallback" hidden>Playback is unavailable. <a href="/films/bindsight.mp4">Open the MP4</a> or read the transcript below.</p>
+ <details class="archive-transcript"><summary aria-label="Read film transcript for Bindsight">Read film transcript</summary>
+ <p>Computational biology: Bindsight. When does a prediction become evidence?</p><p>Behind the shape. Bindsight joins cohort RNA-seq target discovery to de novo protein binder design, with machine-readable provenance across both stages. RNA-seq · Binder design · Provenance.</p><p>A prediction is not a binding test. These predictions are not experimentally confirmed binding results. A shuffled-sequence control led the project to withdraw success@0.65 as a quality measure.</p><p>Source: github.com/mikhaeelatefrizk/bindsight</p><p>The footage is AI-generated illustration, not a recording of the work itself. There is no narration or music.</p></details>
+ </figure></li>
+<li class="film" data-repository="gulf-genomics-portfolio" id="repo-gulf-genomics-portfolio">
+ <div class="film-text"><p class="micro">05 / Work samples</p>
+ <h4>Gulf Genomics Portfolio</h4><p class="question">Reported, or independently checked?</p>
+ <p class="disclosure">AI-assisted work samples under review.</p>
+ <details><summary aria-label="Read the field note for Gulf Genomics Portfolio">Read the field note</summary>
+ <p>A figure and an abstract in the same paper give different numbers. The pharmacogenomics example keeps both readings alongside their sources so a reviewer can investigate the discrepancy.</p><p class="limit">Five work samples are under review. AI generated the code, ran the analyses and drafted the text. Independent verification is pending.</p></details>
+ <a href="https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio" target="_blank" rel="noopener noreferrer" aria-label="Open gulf-genomics-portfolio on GitHub">GitHub ↗</a>
+ </div>
+ <figure>
+ <video src="/films/gulf-genomics-portfolio.mp4" width="1920" height="1080" controls playsinline preload="none" poster="/films/gulf-genomics-portfolio.jpg" id="repo-film-gulf-genomics-portfolio" tabindex="0" aria-label="Gulf Genomics Portfolio — project film" aria-describedby="caption-gulf-genomics-portfolio"><track kind="captions" src="/films/gulf-genomics-portfolio.vtt" label="English captions" srclang="en">The transcript follows this player.</video>
+ <figcaption id="caption-gulf-genomics-portfolio">Field film 05 · 24.9 s · AI-generated illustrative footage</figcaption>
+ <p class="play-fallback" hidden>Playback is unavailable. <a href="/films/gulf-genomics-portfolio.mp4">Open the MP4</a> or read the transcript below.</p>
+ <details class="archive-transcript"><summary aria-label="Read film transcript for Gulf Genomics Portfolio">Read film transcript</summary>
+ <p>Research work samples: Gulf Genomics Portfolio. Reported, or independently checked?</p><p>Two different columns. Five work samples: Gulf pharmacogenomics, spinal ependymoma RNA-seq, GIAB calling and population PCA, a CTGA source audit with a ClinVar demo, and OneK1K donor-held-out calibration. Work samples · Review status.</p><p>Leave room for the next check. An AI-assisted portfolio under review, not a publication or independent research experience. A first-person claim waits until the track is rerun and checked against its source.</p><p>Source: github.com/mikhaeelatefrizk/gulf-genomics-portfolio</p><p>The footage is AI-generated illustration, not a recording of the work itself. There is no narration or music.</p></details>
+ </figure></li>
+<li class="film" data-repository="mikhaeelatefrizk" id="repo-mikhaeelatefrizk">
+ <div class="film-text"><p class="micro">06 / Profile README</p>
+ <h4>The GitHub field index</h4><p class="question">Where would you start if you had one question?</p>
+ 
+ <details><summary aria-label="Read the field note for The GitHub field index">Read the field note</summary>
+ <p>Start with the field that interests you. The profile points to selected projects, each with its own code, notes and limitations.</p><p class="limit">This repository contains the profile README. You can find the full public list in the GitHub index.</p></details>
+ <a href="https://github.com/mikhaeelatefrizk/mikhaeelatefrizk" target="_blank" rel="noopener noreferrer" aria-label="Open mikhaeelatefrizk on GitHub">GitHub ↗</a>
+ </div>
+ <figure>
+ <video src="/films/mikhaeelatefrizk.mp4" width="1920" height="1080" controls playsinline preload="none" poster="/films/mikhaeelatefrizk.jpg" id="repo-film-mikhaeelatefrizk" tabindex="0" aria-label="The GitHub field index — project film" aria-describedby="caption-mikhaeelatefrizk"><track kind="captions" src="/films/mikhaeelatefrizk.vtt" label="English captions" srclang="en">The transcript follows this player.</video>
+ <figcaption id="caption-mikhaeelatefrizk">Field film 06 · 23.8 s · AI-generated illustrative footage</figcaption>
+ <p class="play-fallback" hidden>Playback is unavailable. <a href="/films/mikhaeelatefrizk.mp4">Open the MP4</a> or read the transcript below.</p>
+ <details class="archive-transcript"><summary aria-label="Read film transcript for The GitHub field index">Read film transcript</summary>
+ <p>Profile README: The GitHub field index. Where would you start if you had one question?</p><p>A map of the work. The profile README points to selected projects. Each linked repository carries its own status, evidence, and limitations. Profile README · Project links.</p><p>Choose a question. Follow the source. This repository holds the profile README, not software. The portfolio’s repository shelf lists all six public repositories.</p><p>Source: github.com/mikhaeelatefrizk/mikhaeelatefrizk</p><p>The footage is AI-generated illustration, not a recording of the work itself. There is no narration or music.</p></details>
+ </figure></li></ol>
+<div class="archive-tail"><span>Six public repositories · 14 December 2026</span><a href="#repository-archive">Film index ↑</a></div>
+</section>
+</div></section>
+<section id="contact" class="chapter contact" tabindex="-1" aria-labelledby="contact-title"><div class="shell">
+<div class="contact-top"><span class="micro section-marker">§ 05</span><h2 id="contact-title">Get in touch</h2></div>
+<a class="email-link" href="mailto:mikhaeelwahba@gmail.com">mikhaeelwahba<wbr>@gmail.com<span aria-hidden="true">↗</span></a>
+<div class="contact-details"><div><span class="micro">Telephone</span><a href="tel:+201210219945">+20 121 021 9945 <span aria-hidden="true">↗</span></a></div>
+<div><span class="micro">Elsewhere</span><p><a href="https://github.com/mikhaeelatefrizk" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://orcid.org/0009-0006-1069-9558" target="_blank" rel="noopener noreferrer">ORCID ↗</a></p></div><div><span class="micro">Free tools</span><a data-workspace href="https://evidarium.mikhaeelatef.chatgpt.site/account?lang=en&amp;theme=light&amp;from=portfolio" target="_blank" rel="noopener noreferrer" aria-label="Account &amp; feedback (optional, opens Evidarium in a new tab)">Account &amp; feedback <span aria-hidden="true">&#8599;</span></a></div></div>
+<div class="colophon-mark"><span aria-hidden="true">Mikhaeel Wahba</span><small class="micro">Cairo, Egypt</small></div>
+</div></section>
+</main>
+<footer class="footer"><div class="shell"><span>© 2026 Mikhaeel Wahba</span><a href="#intro">Back to top ↑</a></div></footer>
+</body></html>
