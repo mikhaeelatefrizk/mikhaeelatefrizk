@@ -1,0 +1,102 @@
+/* The portfolio navigation and typography apply only to the public presentation. */
+:root.mw-frame{--canvas:var(--paper);--forest:var(--ink);--teal:var(--gold);--mint:var(--raise);--radius:0;--warn:var(--gold)}
+.mw-ready .app-shell>.rail{display:none}
+.mw-frame :is(.masthead,main){max-width:none;padding-inline:0}
+.mw-frame .masthead{height:5.8rem;border-bottom:1px solid var(--line)}
+.mw-frame .wordmark{font:500 1.8rem/1 var(--serif);letter-spacing:-.035em;text-transform:capitalize;gap:0}
+.mw-frame .wordmark:after{content:".";color:var(--gold)}
+.mw-frame :is(.mark,.edition,.environment i){display:none}
+.mw-frame .header-end{font:500 .94rem var(--sans);color:var(--dim);gap:1.75rem}
+.mw-frame .header-end .source-link{font-size:.94rem;color:var(--gold);min-height:44px;display:inline-flex;align-items:center}
+.mw-frame .header-end .source-link:hover{text-decoration:underline;text-underline-offset:.24em}
+.mw-frame .environment{letter-spacing:.12em;font-size:.66rem;text-transform:uppercase;color:var(--dim)}
+.mw-frame main{padding-block-start:clamp(2.35rem,6vh,5rem)}
+.mw-frame .page-heading{margin-bottom:2.1rem;align-items:end;gap:1.6rem}
+.mw-frame .page-heading h1,.mw-frame .page-heading h1 em{font:400 clamp(2.9rem,4.3vw,4.45rem)/1.035 var(--serif);letter-spacing:-.055em;padding:0;text-wrap:balance;color:var(--ink)}
+.mw-frame .page-heading h1 em{color:var(--gold)}
+.mw-frame .page-heading .eyebrow{font:600 .69rem/1.45 var(--sans);letter-spacing:.15em;color:var(--gold);margin-bottom:1.3rem}
+.mw-frame .section-index{color:inherit}
+.mw-frame .heading-aside .intro{font:400 1rem/1.55 var(--sans);color:var(--body)}
+.mw-frame .heading-aside .text-link,.mw-frame .text-link,.mw-frame .inline-link{font:500 .92rem/1.45 var(--sans);color:var(--gold);text-decoration:underline;text-underline-offset:.25em}
+.mw-frame :is(h2,h3,.footer-brand,.big-number,.section-title){font-family:var(--serif);font-weight:450;letter-spacing:-.035em;color:var(--ink)}
+.mw-frame :is(.card,.button,.pipeline-card,.structure-workspace,.install-hero,.count,.tag,.notice,.table-wrap,.step,.command,.target-chip){border-radius:0;box-shadow:none}
+.mw-frame .card{background:var(--base);border-color:var(--line);color:var(--body)}
+.mw-frame .card h2{font-size:clamp(1.6rem,2.3vw,2.25rem);line-height:1.13}
+.mw-frame .card h3{font-size:1.4rem}
+.mw-frame :is(.card,.interpretation) :is(p,li,.fine,dt,dd),.mw-frame .interpretation p,.mw-frame .source-list{color:var(--body);font-family:var(--sans)}
+.mw-frame :is(.eyebrow,.metadata-strip,.footer-author,.main-footer,.main-footer a,.legend,.scale-labels,.source-caption,.chart-label,.library-sort,.fine,.library-foot,.row,.check-list li,.method-links){color:var(--dim);font-family:var(--sans)}
+.mw-frame :is(.metadata-strip,.main-footer,.interpretation,.card,.library-foot,.candidate-panel,.data-table td,.data-table th,.row,.section-title,.binder-item,.binder-list){border-color:var(--line)}
+.mw-frame :is(.source-list a,.card a:not(.button),.method-links a,.interpretation-label,.note-symbol,.arrow-link){color:var(--gold)}
+.mw-frame .card strong,.mw-frame .interpretation strong{color:var(--ink)}
+.mw-frame .structure-workspace{background:var(--base);border:1px solid var(--line)}
+.mw-frame :is(.library-sort,.panel-heading .count,.tag){color:var(--dim);background:transparent}
+.mw-frame .panel-heading h2{font-size:1.42rem;letter-spacing:-.04em}
+.mw-frame .binder-item{font-family:var(--sans);background:var(--paper);color:var(--ink)}
+.mw-frame .binder-item strong,.mw-frame .binder-item .score{font-size:.89rem;color:var(--ink)}
+.mw-frame .binder-item small{color:var(--dim);font-size:.75rem}
+.mw-frame .binder-list{scrollbar-color:var(--line) transparent}
+.mw-frame .binder-item:is(:hover,.selected){background:var(--raise);color:var(--ink)}
+.mw-frame .binder-item.selected::before,.mw-frame .tiny-dot{background:var(--gold)}
+.mw-frame .binder-item:focus-visible{outline-offset:-4px!important}
+.mw-frame .detail-panel,.mw-frame .molecule-panel,.mw-frame .install-hero,.mw-frame .pipeline-card{
+ --panel-ink:#f0ede7;--panel-dim:#cbc7c1;--panel-gold:#e0b575;
+ background:#29282c;border-color:#514f52;color:var(--panel-ink)
+}
+.mw-frame .molecule-panel{background:radial-gradient(ellipse at center,#3c3a3f,#262529)}
+.mw-frame :is(.detail-panel,.molecule-panel,.install-hero,.pipeline-card) :is(h2,h3,.metric strong,.metric-value,.big-number,.step,.step strong,.pipeline strong,.pipeline b){color:var(--panel-ink);font-family:var(--serif);letter-spacing:-.025em}
+.mw-frame :is(.detail-panel,.molecule-panel,.install-hero,.pipeline-card) :is(p,li,small,.eyebrow,.fine,.legend,.viewport-label,.detail-source summary,.metric>span,.source-caption,.viewer-status,.step p,.step span){color:var(--panel-dim);font-family:var(--sans)}
+.mw-frame .molecule-top h2{font-size:1.38rem}
+.mw-frame :is(.detail-panel,.molecule-panel,.install-hero,.pipeline-card) :is(.eyebrow,a:not(.button),.target-chip){color:var(--panel-gold)}
+.mw-frame .target-chip{border-color:#767175;background:#29282c}
+.mw-frame .confidence-track{background:#555257}.mw-frame .confidence-track i{background:#d3a05c}
+.mw-frame .button{background:var(--ink);color:var(--paper);border-color:var(--ink);font:500 .95rem/1.4 var(--sans);min-height:44px;transform:none}
+.mw-frame .button.secondary{color:var(--ink);background:none;border-color:var(--line)}
+.mw-frame :is(.detail-panel,.install-hero,.pipeline-card) .button{background:#f0ede7;border-color:#f0ede7;color:#1c1b1f}
+.mw-frame .button:hover{background:var(--gold);border-color:var(--gold);color:var(--paper);box-shadow:none;transform:none}
+.mw-frame .data-table{color:var(--body);font-size:.92rem}
+.mw-frame .data-table th{color:var(--dim);font-size:.8rem;background:var(--base)}
+.mw-frame .data-table tr:hover td{background:var(--raise);color:var(--ink)}
+.mw-frame :is(.card,.grid-two,.table-wrap,.install-hero,.heading-aside){min-width:0;overflow-wrap:anywhere}
+.mw-frame .table-wrap{max-width:100%;overflow-x:auto}
+.mw-frame .empty,.mw-frame .notice{background:var(--base);color:var(--body);border-color:var(--line)}
+.mw-frame .skip:focus{z-index:100;top:4rem}
+@media(min-width:64rem) and (max-width:90rem){.mw-frame .structure-workspace{grid-template-columns:12rem minmax(0,1fr) 12rem}.mw-frame .panel-heading{padding-inline:.95rem}.mw-frame .detail-panel{padding-inline:1rem}.mw-frame .install-hero{padding:1.6rem;gap:1.6rem}}
+@media(max-width:63.99rem){html.mw-frame body{padding-inline:var(--shell-pad)}.mw-frame .masthead{height:4.6rem}}
+@media(max-width:900px){.mw-frame .page-heading{align-items:start}.mw-frame .page-heading h1,.mw-frame .page-heading h1 em{font-size:clamp(2.55rem,5.6vw,3.25rem)}}
+@media(max-width:640px){.mw-frame .wordmark{font-size:1.48rem}.mw-frame .masthead{height:4.1rem}.mw-frame .page-heading{display:block;margin-bottom:1.7rem}.mw-frame .page-heading h1,.mw-frame .page-heading h1 em{font-size:clamp(2.4rem,9.65vw,3rem)}.mw-frame .heading-aside .intro,.mw-frame .heading-aside .text-link{font-size:.86rem}.mw-frame .heading-aside{gap:1rem;flex-wrap:wrap}.mw-frame .header-end{gap:.7rem}.mw-frame main{padding-top:2.75rem}.mw-frame .molecule-top h2{font-size:1.15rem}.mw-frame .card{padding:1.1rem}.mw-frame .install-hero{padding:1.5rem}.mw-frame .binder-item{width:10.5rem;min-width:10.5rem}.mw-frame .footer-brand{font-size:1.6rem}}
+@media(max-width:380px){.mw-frame .grid-two,.mw-frame .detail-panel{grid-template-columns:minmax(0,1fr)}.mw-frame .detail-panel>*{grid-column:1}.mw-frame .molecule-top{flex-wrap:wrap}.mw-frame .page-heading h1,.mw-frame .page-heading h1 em{font-size:2.25rem}}
+
+.mw-frame :is(.field select,.field input,.filter){background:var(--base);color:var(--ink);border:1px solid var(--dim);border-radius:0;min-height:44px}
+.mw-frame .install-hero :is(.field label,.install-spec strong,.source-caption){color:var(--panel-ink);font-family:var(--sans)}
+.mw-frame .install-hero :is(.install-checksum,.install-spec span){color:var(--panel-gold)}
+.mw-frame .install-hero .install-spec{border-color:#686468}
+.mw-frame .install-hero:after{display:none}
+.mw-frame .install-hero h2{font-size:clamp(2rem,4vw,3rem)}
+.mw-frame :is(.quiet,.quiet[aria-pressed=true]){color:var(--panel-ink);background:#302f33;border:1px solid #797675;border-radius:0;min-height:36px}
+.mw-frame :is(.quiet:hover,.quiet[aria-pressed=true]){background:#48454a;border-color:var(--panel-gold);color:var(--panel-gold)}
+.mw-frame :is(.target-chip span,.metric-value>span,.metric small,.molecule-help,.scale-labels,.detail-source){color:var(--panel-dim);font-family:var(--sans)}
+.mw-frame .detail-source summary,.mw-frame .molecule-help{font-size:.74rem}
+.mw-frame .heading-aside .text-link{max-width:none;width:fit-content;align-items:center;gap:.6rem}
+.mw-frame :is(.evidence-stats,.calibration-card){background:var(--base);border:1px solid var(--line);border-radius:0}
+.mw-frame .evidence-stats strong{font-family:var(--serif);color:var(--ink);font-weight:450}
+.mw-frame :is(.evidence-stats span,.evidence-stats small,.check-list,.hardware-grid span,.hardware-grid small,.data-table td,.footer-brand span){color:var(--body)}
+.mw-frame .evidence-stats>div{border-color:var(--line)}
+.mw-frame .command{background:#242326;color:#f0ede7}
+.mw-frame :is(.method-links a:hover,.card a:hover){text-decoration:underline;text-underline-offset:.23em}
+.mw-frame .page:not([hidden]){animation-duration:.2s}
+@media(max-width:640px){.mw-frame .molecule-help{font-size:.65rem}.mw-frame .heading-aside{gap:.5rem}.mw-frame .heading-aside .text-link{min-height:38px}.mw-frame .page-heading h1 em{overflow-wrap:normal}}
+
+@media(max-width:63.99rem){
+ .mw-frame .mw-plate{margin-inline:calc(-1 * var(--shell-pad))}
+ .mw-frame .mw-end{padding-inline:0}
+}
+@media(min-width:90rem) and (max-width:110rem){
+ .mw-frame .structure-workspace{grid-template-columns:13rem minmax(0,1fr) 13rem}
+}
+.mw-frame .mw-plate .folio-art{mix-blend-mode:normal}
+.mw-frame[data-theme="dark"] .mw-plate .folio-art{mix-blend-mode:screen}
+.mw-frame .folio-art svg{display:block;width:100%;height:100%}
+.mw-frame .masthead{font-family:var(--sans)}
+.mw-frame .page-heading h1, .mw-frame .page-heading h1 em{font-size:clamp(2.35rem,3.45vw,3.7rem)}
+.mw-frame .page-heading h1 em {padding-inline-start:.075em}
+@media(max-width:640px){.mw-frame .page-heading h1,.mw-frame .page-heading h1 em {font-size:clamp(2.12rem,8vw,3rem)}}
