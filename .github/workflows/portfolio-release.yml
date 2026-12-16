@@ -1,0 +1,137 @@
+name: Portfolio release
+on:
+  pull_request:
+    paths: ['portfolio/**', 'web-checks/portfolio/**', '.github/workflows/portfolio-release.yml']
+  push:
+    branches: [main]
+    paths: ['portfolio/**', 'web-checks/portfolio/**', '.github/workflows/portfolio-release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.check.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the browser test harness
+        run: |
+          python3 -m venv "$RUNNER_TEMP/portfolio-checks"
+          "$RUNNER_TEMP/portfolio-checks/bin/pip" install --disable-pip-version-check playwright==1.62.0
+          google-chrome --version
+      - id: check
+        name: Verify site, media, security headers and mobile and desktop behavior
+        run: '"$RUNNER_TEMP/portfolio-checks/bin/python" web-checks/portfolio/check.py'
+  publish:
+    outputs:
+      cli: ${{ steps.route.outputs.cli }}
+    needs: verify
+    if: github.repository == 'mikhaeelatefrizk/mikhaeelatefrizk' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: portfolio-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: portfolio-production
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: team_DkrUQXPqKBSSJEVTJBRJ6bzv
+      VERCEL_PROJECT_ID: prj_cj7NumjgwENHIRy0IFdZtAZjat0E
+      VERCEL_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Choose the release path
+        id: route
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [[ -n "$VERCEL_TOKEN" ]]; then
+            echo 'cli=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'cli=false' >> "$GITHUB_OUTPUT"
+            echo 'No Vercel CLI credential. The external publisher must verify the tested commit before deployment. No site change in this job.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.route.outputs.cli == 'true'
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Check tested files and install the pinned Vercel CLI
+        if: steps.route.outputs.cli == 'true'
+        env:
+          EXPECTED: ${{ needs.verify.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib
+          digest = hashlib.sha256()
+          root = pathlib.Path('portfolio')
+          for path in sorted(root.rglob('*')):
+              if path.is_symlink():
+                  raise RuntimeError('Symlink in site')
+              if path.is_file():
+                  digest.update(path.relative_to(root).as_posix().encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+          if digest.hexdigest() != os.environ['EXPECTED']:
+              raise RuntimeError('The release differs from the tested files')
+          PY
+          npm install --prefix "$RUNNER_TEMP/vercel-cli" --no-audit --no-fund --ignore-scripts vercel@69.2.0
+      - name: Stage only the tested portfolio directory without assigning its domain
+        if: steps.route.outputs.cli == 'true'
+        id: stage
+        working-directory: portfolio
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN in the portfolio-production environment}"
+          vc="$RUNNER_TEMP/vercel-cli/node_modules/.bin/vercel"
+          url="$("$vc" deploy --prod --skip-domain --yes --scope mikhaeels-projects)"
+          [[ "$url" =~ ^https://mikhaeelwahba-[a-z0-9-]+\.vercel\.app$ ]]
+          "$vc" inspect "$url" --scope mikhaeels-projects --wait --timeout 180s
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Refuse to publish a stale release
+        if: steps.route.outputs.cli == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            for commit in "$current" "$GITHUB_SHA"; do
+              gh api "repos/$GITHUB_REPOSITORY/git/trees/$commit?recursive=1" |
+                jq -er 'if .truncated then error("Incomplete source tree") else .tree[] | select(.path=="portfolio" or .path=="web-checks/portfolio" or .path==".github/workflows/portfolio-release.yml") | [.path,.sha] | @tsv end' > "$RUNNER_TEMP/$commit.files"
+            done
+            diff "$RUNNER_TEMP/$GITHUB_SHA.files" "$RUNNER_TEMP/$current.files"
+          fi
+      - name: Promote the staged build without rebuilding
+        if: steps.route.outputs.cli == 'true'
+        working-directory: portfolio
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          STAGED_URL: ${{ steps.stage.outputs.url }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/vercel-cli/node_modules/.bin/vercel" promote "$STAGED_URL" --scope mikhaeels-projects --yes --timeout 180s
+      - name: Verify the live portfolio and primary assets
+        if: steps.route.outputs.cli == 'true'
+        working-directory: portfolio
+        run: |
+          set -euo pipefail
+          for name in index.html portfolio.css portfolio.js theme.js; do
+            path="$name"
+            [[ "$name" != index.html ]] || path=""
+            for attempt in 1 2 3 4 5; do
+              if curl --silent --show-error --fail --max-time 20 -o "$RUNNER_TEMP/served" "https://mikhaeelwahba.vercel.app/$path?revision=$GITHUB_SHA" && cmp -s "$name" "$RUNNER_TEMP/served"; then
+                break
+              fi
+              if [[ "$attempt" == 5 ]]; then
+                echo "::error::Production verification failed for $name. Inspect the deployment and restore the previous Vercel release if needed."
+                exit 1
+              fi
+              sleep 5
+            done
+          done
