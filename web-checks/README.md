@@ -6,6 +6,6 @@ Run [Portfolio browser checks](https://github.com/mikhaeelatefrizk/mikhaeelatefr
 | --- | ---: | --- |
 | Bindsight | 5 | [Viewer, navigation and recovery](bindsight/) |
 | DNAse | 10 | [Guide, navigation and draft privacy](dnase/) |
-| Evidarium | 16 | [Separate English and Arabic workflow](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/public-screening.yml) |
+| Evidarium | [Current browser suite](https://github.com/mikhaeelatefrizk/evidarium/tree/main/tests/public_screening) | [English and Arabic checks](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/public-screening.yml) · [Release checks](https://github.com/mikhaeelatefrizk/evidarium/actions/workflows/verify.yml) |
 
 Each suite runs in Chromium, Firefox and WebKit. Use a separate pytest invocation for each directory. A failure may mean a page changed or a host was unavailable. Check the failing step and its public URL before changing expected behavior. These checks use guest browser profiles and no private records. They cover specific interactions and simulated screen sizes. They cannot establish scientific accuracy, private account security or physical device compatibility.
