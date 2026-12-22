@@ -62,6 +62,47 @@
         b.dataset.theme=t;
       }
     }
+    // The upstream viewer treats every fragment as a section name. A plain
+    // #main navigation would reset the current view to the first section.
+    function workspace(top=false){
+      const main=document.getElementById('main');
+      if(!main)return;
+      main.focus({preventScroll:true});
+      if(top)window.scrollTo({top:0,behavior:'instant'});
+      else main.scrollIntoView({block:'start',behavior:'instant'});
+    }
+    function followSection(event){
+      if(event.defaultPrevented || event.button || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey)return;
+      // Include same-section clicks, which do not emit a hashchange.
+      requestAnimationFrame(()=>workspace(true));
+    }
+    if(isB){
+      // Include the presentation links in WebKit's reduced tab sequence too.
+      // Zero preserves document order; no links are moved ahead of the skip.
+      for(const link of document.querySelectorAll('a.skip[href="#main"],.folio-actions a'))link.tabIndex=0;
+      const skip=document.querySelector('a.skip[href="#main"]');
+      if(skip)skip.addEventListener('click',event=>{
+        if(event.button || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey)return;
+        event.preventDefault();
+        workspace();
+      });
+      for(const link of document.querySelectorAll('.folio-actions a'))link.addEventListener('click',followSection);
+      const list=document.getElementById('binder-list');
+      const controls=document.querySelector('.molecule-controls');
+      if(list && controls){
+        const jump=document.createElement('button');
+        jump.type='button';
+        jump.className='mw-skip-list';
+        jump.textContent='Skip collection and go to viewer controls';
+        jump.onclick=()=>{
+          const next=controls.querySelector('button:not([disabled])') || controls;
+          if(next===controls)next.tabIndex=-1;
+          next.focus({preventScroll:true});
+          next.scrollIntoView({block:'center',behavior:'instant'});
+        };
+        list.before(jump);
+      }
+    }
     function draw(){
       const links=destinations().map(([href,label],i)=>'<a href="'+href+'"><span class="index-num">0'+(i+1)+'</span>'+label+'</a>').join('');
       const nav='<nav class="rail-links" aria-label="'+phrase('Project sections','أقسام المشروع')+'">'+links+'</nav>';
@@ -103,15 +144,11 @@
       };
       shadow.getElementById('close').onclick=()=>menu.close();
       for(const a of shadow.querySelectorAll('a')){
+        if(isB)a.tabIndex=0;
         a.addEventListener('click',e=>{
           if(e.metaKey||e.shiftKey||e.ctrlKey||e.altKey)return;
           if(menu.open)menu.close();
-          if(isB && a.hash && !a.hasAttribute('data-return')){
-            requestAnimationFrame(()=>{
-              const main=document.querySelector('main');
-              if(main)main.focus({preventScroll:true});
-            });
-          }
+          if(isB && a.hash && !a.hasAttribute('data-return'))followSection(e);
         });
       }
       for(const b of shadow.querySelectorAll('.theme-switch')) b.onclick=()=>{
