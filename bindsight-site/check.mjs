@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import {readdirSync,readFileSync,lstatSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {sep} from 'node:path';
 process.chdir(fileURLToPath(new URL('./presentation/',import.meta.url)));
 assert(!lstatSync('.').isSymbolicLink());
 const required=['fonts','fonts/hanken-OFL.txt','fonts/newsreader-OFL.txt','fonts/hanken.woff2','fonts/newsreader.woff2','study.png','frame.css','navigation.css','workspace.css','nav.js'];
-assert.deepEqual(readdirSync('.',{recursive:true}).sort(),required.sort());
+assert.deepEqual(readdirSync('.',{recursive:true}).map(name=>name.split(sep).join('/')).sort(),required.sort());
 for(const name of required){
   const st=lstatSync(name);
   assert(!st.isSymbolicLink());
