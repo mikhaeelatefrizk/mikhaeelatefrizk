@@ -14,6 +14,8 @@ from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import sync_playwright
 
+from review_check import check_review
+
 ROOT = Path(__file__).resolve().parents[2] / "portfolio"
 
 
@@ -99,10 +101,20 @@ def check_browser(headers):
                     elif not urlsplit(link).scheme:
                         target = (ROOT / unquote(urlsplit(link).path).lstrip("/")).resolve()
                         require(target.is_relative_to(ROOT) and target.exists(), f"Missing local link: {link}")
+                notebook = page.get_by_role("link", name="Open review notebook", exact=True)
+                require(notebook.is_visible() and notebook.get_attribute("href") == url + "review.html?theme=light",
+                        "Missing notebook or initial theme")
+                page.locator("#research summary").click()
+                page.locator("#review-citation").wait_for(state="visible")
+                paper_url = "https://doi.org/10.5281/zenodo.22306449"
+                require(page.locator("#research a[href='" + paper_url + "']").count() == 2
+                        and paper_url in page.locator("#review-citation").inner_text(), "Preprint version mismatch")
+                page.locator("#research summary").click()
                 require(page.locator("video").count() >= 6 and page.locator("video track[kind=captions]").count()
                         >= page.locator("video").count(), "Missing portfolio film or captions")
                 page.locator(".theme-switch:visible").first.click()
                 require(page.locator("html").get_attribute("data-theme") == "dark", "Theme did not change")
+                require(notebook.get_attribute("href") == url + "review.html?theme=dark", "Notebook theme handoff")
                 if width < 500:
                     page.locator("#open-index").click()
                     page.locator("#mobile-index a[href='#projects']").click()
@@ -120,6 +132,15 @@ def check_browser(headers):
                 require(not failures, "; ".join(failures))
                 print(f"Chromium {width}x{height} passed")
                 context.close()
+                with browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce",
+                                         service_workers="block") as notes:
+                    sheet = notes.new_page()
+                    sheet.set_default_timeout(7500)
+                    sheet.on("pageerror", lambda error: failures.append(str(error)))
+                    sheet.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
+                    check_review(sheet, url)
+                    require(not failures, "; ".join(failures))
+                    print(f"Review notebook {width}x{height} passed")
             browser.close()
     finally:
         server.shutdown()

@@ -1,0 +1,250 @@
+"""Guest-only notebook checks. Downloads and uploads use fictional notes."""
+
+import csv
+import io
+import json
+import re
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+
+from playwright.sync_api import Page, expect
+
+COLUMNS = (Path(__file__).resolve().parents[2] / "review-record.csv").read_text(
+    encoding="utf-8-sig"
+).splitlines()[0].split(",")
+GITHUB = "https://github.com/mikhaeelatefrizk/"
+SOURCES = {
+    "paper": "https://doi.org/10.5281/zenodo.22306449",
+    "contrasts": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/contrast_sources.csv",
+    "audit": GITHUB + "affect-labeling-review/blob/{revision}/data/screening/match_audit.csv",
+    "evidarium": "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references",
+    "checks": "https://dnase.vercel.app/files",
+    "viewer": GITHUB + "bindsight/blob/{revision}/docs/validation-status.md",
+    "samples": GITHUB + "gulf-genomics-portfolio/tree/{revision}",
+}
+
+# Escaped spreadsheet cells are specified independently of the site's implementation.
+PREFIX = {"reviewer_or_role", "project", "source_revision", "expected", "limitations", "next_step"}
+ENTRY = {
+    "reviewer_or_role": "@reviewer",
+    "project": "=Demo",
+    "source_url": "https://example.invalid/notes",
+    "source_revision": "+12",
+    "claim_or_question": 'هل يظهر العنوان "Café", مرتين؟',
+    "source_location": "Appendix 3",
+    "expected": "  -2",
+    "observed": 'One line, "quoted"\nسطر ثانٍ — café',
+    "check_type": "comparison",
+    "decision": "unverified",
+    "limitations": "\u200b=2+2",
+    "next_step": "＝3+4",
+}
+PRIVATE_NOTE = 'draft-only-b80c72, "مراجعة"\n' + "x" * 180
+
+
+@contextmanager
+def confirm_once(page, prompt):
+    confirmations = []
+
+    def answer(dialog):
+        confirmations.append((dialog.type, dialog.message))
+        dialog.accept()
+
+    page.on("dialog", answer)
+    try:
+        yield
+    finally:
+        page.remove_listener("dialog", answer)
+    assert len(confirmations) == 1
+    kind, text = confirmations[0]
+    assert kind == "confirm" and text.startswith(prompt)
+
+
+def download(page, button, extension):
+    with page.expect_download() as pending:
+        page.get_by_role("button", name=button, exact=True).click()
+    item = pending.value
+    try:
+        assert item.suggested_filename.endswith(extension)
+        assert item.failure() is None
+        return item.path().read_bytes()
+    finally:
+        item.delete()
+
+
+def restore(page, raw):
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("button", name="Open backup").click()
+    chooser.value.set_files({"name": "review.json", "mimeType": "application/json", "buffer": raw})
+    expect(page.locator("#restore")).to_be_enabled()
+
+
+def check_layout(page):
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("""() => {
+        const nodes = document.querySelectorAll('main, header, section, aside, summary, dd, button, select');
+        return document.documentElement.scrollWidth <= innerWidth + 1 && [...nodes].every(el => {
+            const rect = el.getBoundingClientRect();
+            return rect.left >= -1 && rect.right <= innerWidth + 1;
+        });
+    }"""), "Notebook content extends beyond the viewport"
+
+
+def check_sources(page):
+    link = page.locator("#visit")
+    starter = page.locator("#starter")
+    for index, (key, address) in enumerate(SOURCES.items()):
+        if index:
+            with confirm_once(page, "Replace the project"):
+                starter.select_option(key)
+        else:
+            starter.select_option(key)
+        revision = page.locator("[name=source_revision]").input_value()
+        if "{revision}" in address:
+            assert re.fullmatch("[0-9a-f]{40}", revision)
+        elif key == "paper":
+            assert revision == "1.1.1"
+        else:
+            datetime.strptime(revision, "%Y-%m-%d")
+        if key in ("checks", "evidarium"):
+            label = "Large files" if key == "checks" else "Export references from a personal review"
+            expect(page.locator("[name=source_location]")).to_have_value(label)
+        target = address.format(revision=revision)
+        expect(page.locator("[name=source_url]")).to_have_value(target)
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute("href", target)
+        expect(link).to_have_attribute("target", "_blank")
+        assert {"noopener", "noreferrer"} <= set(link.get_attribute("rel").split())
+    page.locator("[name=source_url]").fill("http://example.invalid/notes")
+    expect(link).to_be_hidden()
+    assert link.get_attribute("href") is None
+
+
+def check_csv(page, saved):
+    exported = download(page, "Export CSV", ".csv")
+    rows = list(csv.reader(io.StringIO(exported.decode("utf-8-sig"), newline=""), strict=True))
+    assert rows == [COLUMNS, [("'" if k in PREFIX else "") + saved[k] for k in COLUMNS]]
+
+
+def check_notes(page):
+    # An incomplete first draft can be reopened before any row exists.
+    observed = page.locator("[name=observed]")
+    notice = page.locator("#notice")
+    observed.fill(PRIVATE_NOTE)
+    first = download(page, "Save backup", ".json")
+    assert json.loads(first) == {
+        "format": "review-notebook-v1", "rows": [], "editing": None,
+        "draft": dict(dict.fromkeys(ENTRY, ""), observed=PRIVATE_NOTE),
+    }
+    observed.fill("Later text")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, first)
+    expect(notice).to_contain_text("Backup opened")
+    expect(observed).to_have_value(PRIVATE_NOTE)
+    expect(page.locator("#count")).to_have_text("0")
+    expect(page.locator("#csv")).to_be_disabled()
+    check_sources(page)
+    expect(observed).to_have_value(PRIVATE_NOTE)
+    for key, value in ENTRY.items():
+        field = page.locator(f"#entry [name={key}]")
+        if key in {"check_type", "decision"}:
+            field.select_option(value)
+        else:
+            field.fill(value)
+    expect(page.locator("#csv")).to_be_disabled()
+    page.get_by_role("button", name="Add entry").click()
+    expect(notice).to_contain_text("Entry added")
+    expect(page.locator("#count")).to_have_text("1")
+    page.locator("#list summary").click()
+    expect(page.locator("#list dd").filter(has_text="سطر")).to_have_text(ENTRY["observed"])
+    check_layout(page)
+    page.get_by_role("button", name="Edit", exact=True).click()
+    expect(page.locator("#entry-title")).to_be_focused()
+    observed.fill(PRIVATE_NOTE)
+    page.locator("[name=decision]").select_option("differs")
+    draft = dict(ENTRY, observed=PRIVATE_NOTE, decision="differs")
+    raw = download(page, "Save backup", ".json")
+    backup = json.loads(raw)
+    stamp = backup["rows"][0]["reviewed_utc"]
+    assert stamp.endswith("Z")
+    datetime.fromisoformat(stamp)
+    original = dict(ENTRY, reviewed_utc=stamp)
+    assert backup == {
+        "format": "review-notebook-v1", "rows": [original], "editing": 0, "draft": draft,
+    }
+    # An unfinished edit belongs to the JSON backup only.
+    check_csv(page, original)
+    damaged = dict(backup, rows=[dict(original, source_url="http://example.invalid/")])
+    for invalid in (raw[:-1], json.dumps(damaged).encode()):
+        restore(page, invalid)
+        expect(notice).to_contain_text("Could not open")
+        expect(observed).to_have_value(PRIVATE_NOTE)
+        assert json.loads(download(page, "Save backup", ".json")) == backup
+
+    observed.fill("This later change should disappear.")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, raw)
+    expect(notice).to_contain_text("Backup opened")
+    for key, value in draft.items():
+        expect(page.locator(f"#entry [name={key}]")).to_have_value(value)
+    page.get_by_role("button", name="Update entry").click()
+    expect(notice).to_contain_text("Entry updated")
+    expect(page.locator("#summary")).to_have_text("0 matched · 1 differed · 0 unverified")
+    expect(page.locator("#count")).to_have_text("1")
+    page.locator("#list summary").click()
+    expect(page.locator("#list dd").filter(has_text="draft-only")).to_have_text(PRIVATE_NOTE)
+    check_layout(page)
+    saved = download(page, "Save backup", ".json")
+    state = json.loads(saved)
+    assert state["editing"] is None and state["draft"] == dict.fromkeys(ENTRY, "")
+    assert state["rows"] == [dict(draft, reviewed_utc=state["rows"][0]["reviewed_utc"])]
+    check_csv(page, state["rows"][0])
+    # Restore via the same UI so the page ends clean, including its unload guard.
+    with confirm_once(page, "Replace the entries"):
+        restore(page, saved)
+    expect(notice).to_contain_text("Backup opened")
+    expect(page.locator("#draft")).to_be_empty()
+
+
+def check_review(page: Page, url: str) -> None:
+    """Exercise the notebook in a fresh, network-guarded guest page."""
+    response = page.goto(url + "review.html?theme=dark")
+    assert response and response.ok
+    expect(page.get_by_role("heading", name="Review notebook", exact=True)).to_be_visible()
+    expect(page.locator("#backup")).to_be_disabled()
+    expect(page.locator("#csv")).to_be_disabled()
+    expect(page.locator("#count")).to_have_text("0")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(page.locator("#back")).to_have_attribute("href", "/?theme=dark#research")
+    page.get_by_role("button", name="Light theme").click()
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    expect(page.locator("#back")).to_have_attribute("href", "/?theme=light#research")
+    check_layout(page)
+
+    # The static interface is now loaded. Block and fail any network traffic
+    # while typing, restoring or exporting. Keep browser-local blob downloads.
+    traffic = []
+    pages = page.context.pages
+
+    def record_socket(_):
+        traffic.append("websocket")
+
+    def block_request(route):
+        if route.request.url.startswith("blob:"):
+            return route.fallback()
+        traffic.append(route.request.resource_type)
+        route.abort()
+
+    page.route("**/*", block_request)
+    page.on("websocket", record_socket)
+    try:
+        check_notes(page)
+        expect(page).to_have_url(url + "review.html")
+        assert page.context.pages == pages
+        assert page.evaluate("""() => [localStorage, sessionStorage].every(storage =>
+            !JSON.stringify(storage).includes('draft-only-b80c72'))""")
+        assert not traffic, f"Unexpected requests during local editing: {traffic}"
+    finally:
+        page.remove_listener("websocket", record_socket)
+        page.unroute("**/*", block_request)
