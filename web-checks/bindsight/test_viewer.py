@@ -209,23 +209,45 @@ def test_theme_preference_and_storage_denied(page):
 
 def test_unavailable_data_and_retry(page):
     """One local 503 must show an honest error, then retry against the live public service."""
+    evidence_url = SITE + "/evidence.json"
     page.route(
-        SITE + "/evidence.json",
+        evidence_url,
         lambda route: route.fulfill(status=503, content_type="application/json", body="{}"),
         times=1,
     )
-    open_viewer(page)
+    with page.expect_response(evidence_url) as outage:
+        open_viewer(page)
+    assert outage.value.status == 503
+
+    # Both the cover click and its hashchange schedule main focus on the
+    # next frame. The first focus event alone can precede the second callback.
+    # Observe the navigation without moving focus from the test.
+    settled = page.evaluate_handle("""() => {
+        const state = {ready: false};
+        addEventListener('hashchange', () => {
+            requestAnimationFrame(() => { state.ready = true; });
+        }, {once: true});
+        return state;
+    }""")
     page.get_by_role("link", name="Explore results", exact=True).click()
+    page.wait_for_function("state => state.ready", arg=settled)
+    settled.dispose()
     alert = page.get_by_role("alert")
     expect(alert).to_be_visible()
     expect(alert).to_contain_text("No substitute results are shown")
     expect(page.locator("#binder-list button")).to_have_count(0)
     expect(page.locator("#main")).to_be_focused()
     retry = alert.get_by_role("button", name="Retry evidence")
+    expect(retry).to_be_enabled()
     page.keyboard.press("Tab")
     check_focus_visible(retry)
-    with page.expect_response(SITE + "/evidence.json") as recovered:
-        page.keyboard.press("Enter")
+    # Keep the 12 s keyboard deadline separate from the guarded live fetch,
+    # which can take up to 30 s. Failure to send a request is a distinct error.
+    with page.expect_response(evidence_url, timeout=40_000) as recovered:
+        with page.expect_request(evidence_url) as retry_request:
+            page.keyboard.press("Enter")
+    assert retry_request.value.method == "GET"
+    assert recovered.value.request == retry_request.value
     assert recovered.value.status == 200
     assert "application/json" in recovered.value.headers["content-type"]
     check_ready(page)

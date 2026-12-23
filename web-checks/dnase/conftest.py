@@ -1,5 +1,6 @@
 """Separate guest profiles. Only allow the public documents and their static assets."""
 
+import re
 from collections import Counter
 from urllib.parse import urlsplit
 
@@ -54,6 +55,26 @@ ASSETS = {
 
 # These two automatic requests stop at the browser. Neither URL is allowlisted.
 EXAMPLES = {DNASE + "/examples/atlas.fasta", DNASE + "/examples/atlas.expected.json"}
+PORTFOLIO_BLOB = re.compile(
+    re.escape(f"blob:{PORTFOLIO}/")
+    + r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+)
+
+
+def portfolio_image(response, engine):
+    # In-memory responses can reach the response event without a routed
+    # network request. Check the actual content type even for "other".
+    req = response.request
+    return (
+        engine == "webkit"
+        and req.method == "GET"
+        and req.resource_type in {"image", "other"}
+        and req.redirected_from is None
+        and PORTFOLIO_BLOB.fullmatch(req.url) is not None
+        and response.status == 200
+        and response.headers.get("content-type", "").split(";")[0].strip().lower()
+        in {"image/png", "image/svg+xml"}
+    )
 
 
 def allowed_read(request):
@@ -62,7 +83,7 @@ def allowed_read(request):
     url = urlsplit(request.url)
     # WebKit paints the portfolio's inline images through local blob URLs.
     if url.scheme == "blob":
-        return request.resource_type == "image" and request.url.startswith(f"blob:{PORTFOLIO}/")
+        return request.resource_type == "image" and PORTFOLIO_BLOB.fullmatch(request.url) is not None
     origin = f"{url.scheme}://{url.netloc}"
     if origin not in ASSETS:
         return False
@@ -143,10 +164,19 @@ def page(browser):
         if req in local_failures and response.status == 503:
             local_failures.remove(req)
             return
-        if not allowed_read(req):
-            errors.append(f"Unexpected {req.resource_type} response after redirect")
+        url = urlsplit(req.url)
+        if url.scheme == "blob":
+            allowed = portfolio_image(response, engine)
+        else:
+            allowed = allowed_read(req)
+        if not allowed:
+            # Never log arbitrary URL contents, blob IDs or query strings.
+            origin = f"{url.scheme}://{url.netloc}"
+            path = url.path if url.path in ASSETS.get(origin, ()) else url.scheme
+            source = "redirected" if req.redirected_from else "direct"
+            errors.append(f"Unexpected {source} {req.resource_type} response ({path}, {response.status})")
         elif response.status >= 400:
-            errors.append(f"HTTP {response.status} on {urlsplit(req.url).path}")
+            errors.append(f"HTTP {response.status} on {url.path}")
 
     def check_failure(req):
         # A connection failure can have no HTTP response or page exception.

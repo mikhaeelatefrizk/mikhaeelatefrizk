@@ -133,6 +133,24 @@
         workspace();
       });
       for(const link of document.querySelectorAll('.folio-actions a'))link.addEventListener('click',followSection);
+      // Retry hides its alert as loading starts. Capture focus before the
+      // viewer handles the click, and respect users who tab away meanwhile.
+      const loadError=document.getElementById('load-error');
+      if(loadError){
+        let retry=null;
+        loadError.addEventListener('click',event=>{
+          const button=event.target.closest('button');
+          retry=button===document.activeElement ? button : null;
+        },true);
+        loadError.addEventListener('focusout',()=>{if(!loadError.hidden)retry=null;});
+        new MutationObserver(()=>{
+          const button=retry;
+          retry=null;
+          if(!button || !loadError.hidden || menu.open)return;
+          // Hiding a button can already have moved focus to the document.
+          if(document.activeElement===button || document.activeElement===document.body)workspace();
+        }).observe(loadError,{attributeFilter:['hidden']});
+      }
       const list=document.getElementById('binder-list');
       const controls=document.querySelector('.molecule-controls');
       if(list && controls){

@@ -43,7 +43,9 @@ SHELL = """<!doctype html>
     </div>
   </div></div>
 </section>
-<main id="main" tabindex="-1"><h1>Workspace</h1>
+<main id="main" tabindex="-1">
+  <div id="load-error" role="alert" hidden><button type="button">Retry</button></div>
+  <h1>Workspace</h1>
   <div id="links">
     <a href="#methods">About <span aria-hidden="true">↗</span></a>
     <a href="#methods">Source ↗</a>
@@ -190,6 +192,44 @@ def check_shortcuts(page):
     expect(jumps.last).to_have_css("opacity", "0")
 
 
+def check_retry_focus(page):
+    """The viewer hides its alert on activation, then replaces Retry on another failure."""
+    url = ORIGIN + "/?test=retry#structures"
+    page.goto(url)
+    main = page.locator("#main")
+    alert = page.locator("#load-error")
+    retry = alert.get_by_role("button", name="Retry")
+    alert.evaluate("""el => {
+        el.hidden = false;
+        el.querySelector('button').addEventListener('click', () => el.hidden = true, {once:true});
+    }""")
+    tab_to(page, retry)
+    page.keyboard.press("Enter")
+    expect(alert).to_be_hidden()
+    expect(main).to_be_focused()
+    expect(main).to_be_in_viewport()
+    expect(page).to_have_url(url)
+
+    # A second failure must remain reachable and must not move focus by itself.
+    alert.evaluate("""el => {
+        el.replaceChildren(el.firstElementChild.cloneNode(true));
+        el.hidden = false;
+    }""")
+    expect(page.get_by_role("alert")).to_be_visible()
+    expect(main).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(retry).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(retry).to_be_focused()
+    # Emulate a delayed dismissal after the user has continued tabbing.
+    jump = page.locator(".mw-skip-list")
+    tab_to(page, jump)
+    alert.evaluate("el => el.hidden = true")
+    page.evaluate("new Promise(requestAnimationFrame)")
+    expect(jump).to_be_focused()
+    expect(page).to_have_url(url)
+
+
 def check_reflow(page):
     page.set_viewport_size({"width": 320, "height": 568})
     page.goto(ORIGIN + "/")
@@ -248,7 +288,10 @@ def run(folder):
             context.route_web_socket("**/*", refuse_socket)
             page = context.new_page()
             page.on("pageerror", lambda exc: errors.append(str(exc)))
-            for check in (check_menu, check_back, check_fallback, check_icons, check_shortcuts, check_reflow):
+            for check in (
+                check_menu, check_back, check_fallback, check_icons, check_shortcuts,
+                check_retry_focus, check_reflow,
+            ):
                 check(page)
                 print(f"{check.__name__} passed")
             if missing := set(assets) - loaded:

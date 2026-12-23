@@ -53,9 +53,10 @@ These checks do not establish file handling, data restoration or scientific corr
 
 Browser routing allows initial network requests only for approved public documents,
 scripts, styles, fonts and images on the portfolio and DNAse origins. It blocks writes
-and WebSockets and disables service workers. WebKit can paint local portfolio images
-through blob URLs. Chromium can report portfolio video posters as a different resource
-type. The guard allows those two cases without permitting video requests.
+and WebSockets and disables service workers. WebKit can paint portfolio images through
+local blob URLs. The response check requires a direct read, a portfolio blob identifier,
+HTTP 200 and a PNG or SVG content type even if WebKit labels it `other`. Chromium can
+report the approved JPEG video posters as `other`. Neither case permits video requests.
 
 Playwright can follow redirects before the suite checks the destination response.
 Unexpected destinations and HTTP errors fail the test, except for the two local outage
