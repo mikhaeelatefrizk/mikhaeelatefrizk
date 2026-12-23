@@ -42,7 +42,8 @@
     }
     function update(){
       const section = location.hash.split('/')[0];
-      const active = section === '#calibration' ? '#evidence' : section || '#structures';
+      // Match the published viewer's fallback for old bookmarks.
+      const active = destinations().some(([target])=>target===section) ? section : '#structures';
       for (const a of shadow.querySelectorAll('nav a')) {
         if (isB ? a.hash === active : a.pathname === location.pathname)
           a.setAttribute('aria-current',isB?'location':'page');
@@ -71,12 +72,32 @@
       if(top)window.scrollTo({top:0,behavior:'instant'});
       else main.scrollIntoView({block:'start',behavior:'instant'});
     }
+    let fromCover = null;
     function followSection(event){
       if(event.defaultPrevented || event.button || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey)return;
+      if (!location.hash) {
+        fromCover = event.currentTarget.closest('.folio-actions') ? event.currentTarget : null;
+      }
       // Include same-section clicks, which do not emit a hashchange.
       requestAnimationFrame(()=>workspace(true));
     }
     if(isB){
+      addEventListener('hashchange', () => {
+        // The viewer scrolls to the top on every hash change. Restore the
+        // launching link after the cover reappears, without moving other visits.
+        if (location.hash || !fromCover) return;
+        const link = fromCover;
+        fromCover = null;
+        requestAnimationFrame(() => {
+          if (location.hash || !link.isConnected || menu.open) return;
+          link.focus({preventScroll:true});
+          const rect = link.getBoundingClientRect();
+          const bar = shadow.querySelector('.topbar')?.getBoundingClientRect();
+          if (rect.bottom > innerHeight || rect.top < (bar?.bottom || 0)) {
+            link.scrollIntoView({block:'center',behavior:'instant'});
+          }
+        });
+      });
       // Include the presentation links in WebKit's reduced tab sequence too.
       // Zero preserves document order; no links are moved ahead of the skip.
       for(const link of document.querySelectorAll('a.skip[href="#main"],.folio-actions a'))link.tabIndex=0;
@@ -104,7 +125,7 @@
       }
     }
     function draw(){
-      const links=destinations().map(([href,label],i)=>'<a href="'+href+'"><span class="index-num">0'+(i+1)+'</span>'+label+'</a>').join('');
+      const links=destinations().map(([href,label],i)=>'<a href="'+href+'"><span class="index-num" aria-hidden="true">0'+(i+1)+'</span>'+label+'</a>').join('');
       const nav='<nav class="rail-links" aria-label="'+phrase('Project sections','أقسام المشروع')+'">'+links+'</nav>';
       const themeSwitch='<button class="theme-switch" type="button" aria-label="Switch to dark theme"> <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg> <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>';
       const home='<a class="back" data-return href="'+portfolio+'#projects"><span aria-hidden="true">'+phrase('←','→')+'</span>'+phrase('All projects','كل المشاريع')+'</a>';
@@ -119,7 +140,18 @@
       // Shadow-root stylesheets do not block the first paint.
       // Hold the two responsive menus out of layout until their CSS selects one.
       panel.hidden=true;
-      style.onload=style.onerror=()=>{ panel.hidden=false; };
+      style.onload=()=>{ panel.hidden=false; };
+      // A failed stylesheet must not expose two menus or an unusable dialog.
+      style.onerror=()=>{
+        const fallback=document.createElement('style');
+        fallback.textContent='.topbar,.index-num,.rail-brand span,.theme-switch svg{display:none}'+
+          '.spine,.rail-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1rem}'+
+          '.spine{margin:1rem auto;padding:.75rem;border:1px solid currentColor}'+
+          'a,button{color:inherit;min-height:44px;display:inline-flex;align-items:center}'+
+          'button{background:transparent;border:1px solid currentColor}';
+        shadow.append(fallback);
+        panel.hidden=false;
+      };
       // Keep the shared navigation usable before replaceChildren was available.
       shadow.textContent='';
       shadow.append(style,panel,menu);

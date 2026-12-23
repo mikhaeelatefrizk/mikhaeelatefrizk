@@ -20,3 +20,9 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: node bindsight-site/check.mjs
+      - name: Test keyboard navigation, history and large text in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/viewer-checks"
+          "$RUNNER_TEMP/viewer-checks/bin/pip" install --disable-pip-version-check playwright==1.62.0
+          google-chrome --version
+          "$RUNNER_TEMP/viewer-checks/bin/python" -B bindsight-site/check_viewer.py

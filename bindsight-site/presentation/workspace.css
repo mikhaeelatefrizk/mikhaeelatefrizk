@@ -141,3 +141,23 @@
   .mw-frame .mw-plate .folio-rule{margin:1rem 0}
   .mw-frame .mw-plate .folio-actions{margin-top:.75rem}
 }
+
+/* Keep text readable when the browser's default font size is enlarged. */
+@media (max-width: 30rem) {
+  :root.mw-frame { --shell-pad: min(1.25rem, 5vw); }
+  .mw-frame .masthead { flex-wrap: wrap; height: auto; min-height: 4.1rem; gap: .2rem .8rem; padding-block: .35rem; }
+  .mw-frame .header-end { min-width: 0; flex-wrap: wrap; }
+  .mw-frame .folio-kicker { flex-wrap: wrap; row-gap: .2rem; white-space: normal; }
+  .mw-frame .folio-actions a, .mw-frame .interpretation .text-link,
+  .mw-frame .page-heading :is(h1, h1 em, .text-link),
+  .mw-frame .mw-end a { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+  .mw-frame .interpretation :is(.arrow-link,.text-link) { display: inline; }
+  .mw-frame :is(.molecule-top,.molecule-controls,.heading-aside) { flex-wrap: wrap; }
+  .mw-frame :is(.page-heading,.mw-end,.interpretation,.folio-copy) { overflow-wrap: anywhere; }
+}
+@media (max-width: 18rem) {
+  .mw-frame .page-heading :is(h1,h1 em) { font-size: 1.6rem; }
+  .mw-frame .mw-plate .folio-kicker::before { display: none; }
+  .mw-frame .mw-plate .folio-kicker { display: block; letter-spacing: .08em; }
+  .mw-frame .mw-end .mw-signature { font-size: 1.1rem; }
+}
