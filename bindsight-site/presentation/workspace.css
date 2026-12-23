@@ -158,6 +158,26 @@
   .mw-frame .mw-plate .folio-actions{margin-top:.75rem}
 }
 
+/* The left column starts after the navigation rail. Reserve the same rail
+   before splitting the usable width with the illustration at large text. */
+@media (min-width: 64rem) {
+  .mw-frame .mw-plate .folio-art {
+    width: min(45%, calc((100% - var(--spine)) / 2 - 3%));
+  }
+}
+.mw-frame .mw-plate .folio-kicker { flex-wrap: wrap; row-gap: .25rem; white-space: normal; }
+.mw-frame .mw-plate .folio-actions a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Fit the complete project name inside its column even when text is
+   enlarged independently of the viewport. Let wider fallback fonts wrap. */
+.mw-frame .mw-plate .folio-title { container-type: inline-size; overflow-wrap: anywhere; }
+.mw-frame .mw-plate .folio-title span {
+  max-inline-size: 100%;
+  font-size: min(1em, 24cqi);
+  letter-spacing: -.053em;
+  vertical-align: top;
+}
+
 /* Let a tall vertical caption size the artwork row, never the text below. */
 @media (max-width: 43.99rem) {
   .mw-frame .mw-plate { display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
