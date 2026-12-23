@@ -117,6 +117,19 @@ def check_back(page):
     expect(link).to_be_focused()
     expect(link).to_be_in_viewport()
     active(page, "structures")
+    for attempt in range(2):
+        page.go_forward()
+        expect(page).to_have_url(ORIGIN + "/#evidence")
+        expect(page.locator("#main")).to_be_focused()
+        if attempt:
+            page.get_by_role("button", name="Open section index").click()
+            expect(page.get_by_role("dialog")).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(ORIGIN + "/")
+        expect(page.get_by_role("dialog")).to_be_hidden()
+        expect(link).to_be_focused()
+        expect(link).to_be_in_viewport()
+        active(page, "structures")
 
 
 def check_fallback(page):
