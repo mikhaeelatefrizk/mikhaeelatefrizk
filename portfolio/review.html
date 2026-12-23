@@ -12,6 +12,7 @@
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/portfolio.css">
 <link rel="stylesheet" href="/review.css">
+<script defer src="/review-compare.js"></script>
 <script defer src="/review.js"></script>
 </head>
 <body>
@@ -20,6 +21,7 @@
   <a href="/#research" id="back"><span aria-hidden="true">←</span> Mikhaeel Wahba<span class="dot">.</span></a>
   <nav aria-label="Notebook">
     <a href="#records">Entries <span id="count">0</span></a>
+    <a id="comparison-jump" href="#comparison-title" hidden>Comparison</a>
     <button type="button" id="theme" hidden>Dark theme</button>
   </nav>
 </header>
@@ -35,12 +37,47 @@
       <div class="actions">
         <button id="backup" type="button" class="primary" disabled>Save backup</button>
         <button id="restore" type="button" disabled>Open backup</button>
+        <button id="compare" type="button" aria-describedby="compare-note" disabled>Compare backup</button>
+        <button id="question" type="button" aria-describedby="compare-note" disabled>Open question</button>
+        <input type="file" accept=".json,application/json" id="question-file" hidden>
         <input type="file" accept=".json,application/json" id="file" hidden>
+        <input type="file" accept=".json,application/json" id="compare-file" hidden>
       </div>
+      <p id="compare-note">Compare a second JSON file here without replacing your notes. Both drafts stay out of the comparison. Open a question to start a draft and keep your entries.</p>
     </div>
   </div>
   <noscript><p>Enable JavaScript to use the notebook or <a href="https://raw.githubusercontent.com/mikhaeelatefrizk/mikhaeelatefrizk/main/review-record.csv">download the blank CSV</a>.</p></noscript>
   <div id="notice" role="status" tabindex="-1" aria-atomic="true"></div>
+  <section id="comparison" aria-labelledby="comparison-title" hidden>
+    <div class="head">
+      <h2 id="comparison-title" tabindex="-1" aria-describedby="comparison-summary">Compare notebooks</h2>
+      <button type="button" id="close-comparison">Close comparison</button>
+    </div>
+    <p id="comparison-summary"></p>
+    <p class="comparison-help">Only completed entries appear. The second file is read-only and stays out of your exports. Neither file is changed.</p>
+    <details class="comparison-help">
+      <summary>How are entries paired?</summary>
+      <p>The project, URL, location and claim must match exactly, including case and spacing.
+        We pair unique entries at the same version first. If one entry remains on each side,
+        we show their different versions. Duplicate or competing candidates stay unpaired.</p>
+      <p>Comparable pairs have the same version and two explicit findings. A conflict means
+        one reviewer chose Matches and the other chose Differs. The unverified filter
+        includes any group with an unverified entry.</p>
+      <p>We also compare check types, expectations, observations, limits and next steps.
+        Reviewer roles and timestamps are shown separately. Matching answers cannot establish
+        independent verification.</p>
+    </details>
+    <div class="comparison-tools">
+      <label>Show <select id="comparison-filter" aria-controls="comparison-list"></select></label>
+      <a href="#entry-title">Go to the form</a>
+    </div>
+    <p id="comparison-page" role="status" tabindex="-1"></p>
+    <div id="comparison-list"></div>
+    <div class="actions" id="comparison-paging" hidden>
+      <button type="button" id="comparison-prev">Previous page</button>
+      <button type="button" id="comparison-next">Next page</button>
+    </div>
+  </section>
   <div class="desk" hidden>
     <form id="entry" autocomplete="off" spellcheck="false">
       <section aria-labelledby="entry-title">
@@ -99,8 +136,15 @@
       </section>
     </form>
     <aside id="records" aria-labelledby="records-title" tabindex="-1">
-      <div class="head"><h2 id="records-title" tabindex="-1">Your entries</h2><button type="button" id="csv" disabled>Export CSV</button></div>
+      <div class="head">
+        <h2 id="records-title" tabindex="-1">Your entries</h2>
+        <div class="actions">
+          <button type="button" id="csv" disabled>Export CSV</button>
+          <button type="button" id="share" aria-describedby="exchange-note" disabled>Share copy</button>
+        </div>
+      </div>
       <p id="summary">Your first entry will appear here.</p>
+      <p class="fine" id="exchange-note">For an independent check, expand an entry and choose <strong>Export question</strong> to leave out your answers. <strong>Share copy</strong> downloads all completed entries with notes and roles, without your draft. Files are unencrypted. Check them before sharing.</p>
       <ol id="list"></ol>
       <p class="fine">CSV contains completed entries only. Use a JSON backup to reopen the notebook. A notebook holds up to 1,000 entries or 4 MiB of records, whichever comes first.</p>
       <a href="https://github.com/mikhaeelatefrizk/mikhaeelatefrizk/blob/main/RESEARCH.md" target="_blank" rel="noopener noreferrer">Researcher’s guide <span aria-hidden="true">↗</span></a>

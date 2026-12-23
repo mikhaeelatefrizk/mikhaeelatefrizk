@@ -218,6 +218,131 @@ def check_notes(page):
     expect(page.locator("#draft")).to_be_empty()
 
 
+def compare(page, raw):
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("button", name="Compare backup", exact=True).click()
+    chooser.value.set_files({"name": "other.json", "mimeType": "application/json", "buffer": raw})
+    expect(page.locator("#compare")).to_be_enabled()
+
+
+def check_exchange(page):
+    # The earlier exercise leaves one recorded finding here. Start another
+    # private edit, then export the recorded question and answers separately.
+    blank = dict.fromkeys(ENTRY, "")
+    notice = page.locator("#notice")
+    page.locator("#list summary").click()
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.locator("[name=observed]").fill("unsaved local edit")
+    before = json.loads(download(page, "Save backup", ".json"))
+    row, = before["rows"]
+    question = download(page, "Export question", "-question.json")
+    public = ("project", "source_url", "source_revision", "source_location", "claim_or_question", "check_type")
+    assert json.loads(question) == dict(before, editing=None, rows=[], draft={
+        **blank, **{key: row[key] for key in public}
+    })
+    share = download(page, "Share copy", "-entries.json")
+    assert json.loads(share) == dict(before, editing=None, draft=blank)
+
+    def open_question(raw):
+        with page.expect_file_chooser() as chooser:
+            page.locator("#question").click()
+        chooser.value.set_files({"name": "question.json", "mimeType": "application/json", "buffer": raw})
+        expect(page.locator("#question")).to_be_enabled()
+
+    # A colleague may send the wrong file. Never import their answers as a question.
+    open_question(share)
+    expect(notice).to_contain_text("Could not open this question")
+    contaminated = json.loads(question)
+    contaminated["draft"]["expected"] = "This should never be imported."
+    open_question(json.dumps(contaminated).encode())
+    expect(notice).to_contain_text("Could not open this question")
+    open_question(question)  # Playwright dismisses the replace-draft prompt by default.
+    assert json.loads(download(page, "Save backup", ".json")) == before
+    with confirm_once(page, "Replace your current draft"):
+        open_question(question)
+    expect(notice).to_contain_text("Question opened")
+    assert json.loads(download(page, "Save backup", ".json")) == dict(json.loads(question), rows=[row])
+    with confirm_once(page, "Replace the entries"):
+        restore(page, json.dumps(before).encode())
+    expect(notice).to_contain_text("Backup opened")
+
+    peer_text = 'ملاحظة <em>plain text</em> ' + 'x' * 300
+    other = dict(row, reviewer_or_role="Peer", decision="matches", observed=peer_text)
+    incoming = dict(before, rows=[other], draft=dict(blank, observed="unsaved peer edit"))
+    compare(page, json.dumps(incoming).encode())
+    panel = page.locator("#comparison")
+    groups = panel.locator("#comparison-list > details")
+    expect(page.locator("#comparison-title")).to_be_focused()
+    expect(groups).to_have_attribute("data-status", "conflict")
+    groups.locator("summary").click()
+    expect(groups.locator("[data-field=observed][data-side=other]")).to_have_text(peer_text)
+    expect(groups.locator("[data-field=observed][data-side=here]")).to_have_text(row["observed"])
+    expect(groups.locator("em, a")).to_have_count(0)
+    expect(panel).not_to_contain_text("unsaved")
+    check_layout(page)
+    for invalid in (b"{", b"\xff", b"0" * (5 * 1024 * 1024 + 1)):
+        compare(page, invalid)
+        expect(notice).to_contain_text("Could not compare")
+        expect(groups).to_have_attribute("data-status", "conflict")
+    compare(page, question)
+    expect(notice).to_contain_text("no completed entries")
+    expect(groups).to_have_attribute("data-status", "conflict")
+    assert json.loads(download(page, "Save backup", ".json")) == before
+    assert json.loads(download(page, "Share copy", "-entries.json")) == json.loads(share)
+    check_csv(page, row)
+
+    # Check ambiguity, revision and missing records, including page boundaries.
+    def rows_file(entries):
+        return json.dumps(dict(before, rows=entries, editing=None, draft=blank)).encode()
+
+    compare(page, rows_file([row, other]))
+    expect(groups).to_have_attribute("data-status", "ambiguous")
+    groups.locator("summary").click()
+    expect(groups.locator("details")).to_have_count(3)
+    compare(page, rows_file([dict(row, source_revision="different")]))
+    expect(groups).to_have_attribute("data-status", "version")
+    compare(page, rows_file([dict(row, decision="unverified")]))
+    expect(groups).to_have_attribute("data-status", "unverified")
+    compare(page, rows_file([dict(row, check_type="other")]))
+    expect(groups).to_have_attribute("data-status", "changed")
+    compare(page, rows_file([dict(row, source_location=f"Other {n}") for n in range(20)]))
+    expect(groups).to_have_count(20)
+    page.locator("#comparison-next").click()
+    expect(groups).to_have_count(1)
+    expect(groups).to_have_attribute("data-status", "onlyOther")
+    if page.viewport_size and page.viewport_size["width"] < 500:
+        previous = page.viewport_size
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.locator("#comparison-filter").select_option("onlyOther")
+        page.locator("html").evaluate("el => el.style.fontSize = '200%'")
+        check_layout(page)
+        page.locator("html").evaluate("el => el.style.removeProperty('font-size')")
+        page.set_viewport_size(previous)
+    page.locator("#comparison-filter").select_option("onlyHere")
+    expect(groups).to_have_attribute("data-status", "onlyHere")
+    check_layout(page)
+    compare(page, share)
+    expect(groups).to_have_attribute("data-status", "same")
+    page.get_by_role("button", name="Update entry", exact=True).click()
+    expect(groups).to_have_attribute("data-status", "changed")
+    page.locator("#close-comparison").click()
+    expect(panel).to_be_hidden()
+    expect(groups).to_have_count(0)
+    expect(page.locator("#compare")).to_be_focused()
+    compare(page, share)
+    with confirm_once(page, "Replace the entries"):
+        restore(page, question)
+    expect(panel).to_be_hidden()
+    expect(groups).to_have_count(0)
+    expect(page.locator("#share")).to_be_disabled()
+    for key, value in json.loads(question)["draft"].items():
+        expect(page.locator(f"#entry [name={key}]")).to_have_value(value)
+    with confirm_once(page, "Replace the entries"):
+        restore(page, share)
+    expect(page.locator("#count")).to_have_text("1")
+    expect(page.locator("#draft")).to_be_empty()
+
+
 def check_review(page: Page, url: str) -> None:
     """Exercise the notebook in a fresh, network-guarded guest page."""
     response = page.goto(url + "review.html?theme=dark")
@@ -251,6 +376,7 @@ def check_review(page: Page, url: str) -> None:
     page.on("websocket", record_socket)
     try:
         check_notes(page)
+        check_exchange(page)
         expect(page).to_have_url(url + "review.html")
         assert page.context.pages == pages
         assert page.evaluate("""() => [localStorage, sessionStorage].every(storage =>

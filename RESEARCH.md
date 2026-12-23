@@ -40,6 +40,14 @@ Use the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgp
 
 **Add entry** records the result in the tab. **Save backup** downloads the entries and current draft as JSON. Confirm the download before closing the tab. The browser can still warn you because it cannot tell whether the file was kept. **Open backup** restores a notebook. It asks before replacing work. Editing updates the last recorded time, so keep separate backups for a history of revisions.
 
+### Check a claim with a colleague
+
+1. Expand one completed entry and choose **Export question**. Check the downloaded file. It contains the project, source address, revision, location, claim and check type. It leaves out your findings, expectations, role, timestamps and all other entries.
+2. Have your colleague use **Open question** to answer it independently. This starts a draft and keeps previously completed answers. **Open backup** replaces the entire notebook. Record one answer each for the exact same source, location, revision and claim. Save separate backups before comparing.
+3. Choose **Share copy** to download all completed entries, including notes and roles. It omits drafts and any comparison loaded from another file. Check for private material and share only with permission. For a single question use a separate notebook.
+4. Choose **Compare backup** to read the second file locally. Filter for conflicting findings, different answers or unverified checks. Separate versions and ambiguous duplicates need manual review. Differences in the project, URL, location or claim create separate items. The original entries stay intact.
+5. Keep both originals. Revisit the source together and record the reasoning behind any resolution in a separate notebook. Agreement alone cannot establish independence or validate a scientific claim.
+
 **Export CSV** uses the [review record](review-record.csv) columns and excludes unfinished edits. It prefixes formula-like text with an apostrophe. Use the JSON backup for exact text. Neither file is encrypted. Share only after reviewing the contents.
 
 In the CSV, use a permanent link or commit ID for the source revision. For a live service, record the date, page and visible version if available. Write down the expected outcome **before** checking. Describe what you observed and choose a decision such as `matches`, `differs` or `unverified`. A failed download belongs in the last category. Record the limitation and the next independent check someone could do.
