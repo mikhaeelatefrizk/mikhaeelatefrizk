@@ -424,7 +424,13 @@ dialog {
 
 /* Fit compact viewports and enlarged browser text without hiding controls. */
 .topbar > div, .index-button, .theme-switch { flex: none; }
-.mobile-brand { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+/* Allow two generously spaced lines inside the fixed mobile header. */
+.mobile-brand {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: min(1.45rem, 5.1vw, 36px);
+}
 .index-page nav a { overflow-wrap: anywhere; }
 .index-page nav a::after { content: none; }
 .index-page nav a .index-num { flex-shrink: 0; }
