@@ -416,8 +416,13 @@ def check_exchange(page):
         page.locator("html").evaluate("el => el.style.fontSize = '200%'")
         expect(page.locator("#comparison-filter")).to_have_value("onlyOther")
         check_layout(page, text_size="32px")
+        # Firefox uses a native single-line control. Test bounds in all
+        # engines and the WebKit-specific cause even after the grid settles.
         for selector in ("#starter", '[name="check_type"]', "#comparison-filter"):
-            expect(page.locator(selector)).to_have_css("white-space", "normal")
+            control = page.locator(selector)
+            expect(control).to_be_visible()
+            if page.context.browser.browser_type.name == "webkit":
+                expect(control).to_have_css("white-space", "normal")
         page.locator("html").evaluate("el => el.style.removeProperty('font-size')")
         page.set_viewport_size(previous)
     page.locator("#comparison-filter").select_option("onlyHere")
