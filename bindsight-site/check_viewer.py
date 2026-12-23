@@ -44,6 +44,13 @@ SHELL = """<!doctype html>
   </div></div>
 </section>
 <main id="main" tabindex="-1"><h1>Workspace</h1>
+  <div id="links">
+    <a href="#methods">About <span aria-hidden="true">↗</span></a>
+    <a href="#methods">Source ↗</a>
+    <a href="#methods">More <b aria-hidden="true">↗</b></a>
+    <a id="pending">Pending ↗</a>
+    <a href="#methods">A ↗ B</a>
+  </div>
   <div id="binder-list"></div>
   <div class="molecule-controls"><button type="button">Viewer controls</button></div>
 </main>
@@ -144,6 +151,19 @@ def check_fallback(page):
     active(page, "structures")
 
 
+def check_icons(page):
+    page.goto(ORIGIN + "/?test=icons")
+    group = page.locator("#links")
+    expect(group.locator("svg.mw-link-icon")).to_have_count(4)
+    expect(group.locator("#pending:not([href]) svg")).to_be_visible()
+    for label in ("About", "Source", "More"):
+        link = group.get_by_role("link", name=label, exact=True)
+        expect(link).to_have_attribute("href", "#methods")
+        expect(link.locator("svg")).to_have_attribute("aria-hidden", "true")
+        expect(link.locator("svg")).to_be_visible()
+    expect(group.locator("a").last).to_have_text("A ↗ B")
+
+
 def check_shortcuts(page):
     page.goto(ORIGIN + "/?test=shortcuts#structures")
     jumps = page.locator("a.skip, .mw-skip-list")
@@ -228,7 +248,7 @@ def run(folder):
             context.route_web_socket("**/*", refuse_socket)
             page = context.new_page()
             page.on("pageerror", lambda exc: errors.append(str(exc)))
-            for check in (check_menu, check_back, check_fallback, check_shortcuts, check_reflow):
+            for check in (check_menu, check_back, check_fallback, check_icons, check_shortcuts, check_reflow):
                 check(page)
                 print(f"{check.__name__} passed")
             if missing := set(assets) - loaded:
