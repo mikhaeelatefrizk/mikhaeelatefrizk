@@ -27,6 +27,7 @@ SOURCES = {
     "weights": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/study_weights_v1.csv",
     "evidarium": "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references",
     "checks": "https://dnase.vercel.app/files",
+    "welcome": "https://bindsight-research.mikhaeelatef.chatgpt.site/",
     "viewer": GITHUB + "bindsight/blob/{revision}/docs/validation-status.md",
     "samples": GITHUB + "gulf-genomics-portfolio/tree/{revision}",
 }
@@ -584,9 +585,55 @@ def check_table_starters(page):
     expect(page.locator("#draft")).to_be_empty()
 
 
+def check_welcome_exercise(page, url):
+    # The public link should not open another website or provide an answer.
+    link = "review.html#try-bindsight"
+    guide = (Path(__file__).resolve().parents[2] / "RESEARCH.md").read_text(encoding="utf-8")
+    assert "https://mikhaeelwahba.vercel.app/" + link in guide
+    pages = page.context.pages
+    response = page.goto(url + link)
+    assert response and response.ok
+    expect(page.locator("#notice")).to_contain_text("Bindsight practice")
+    expect(page.locator("#notice")).to_be_focused()
+    expect(page.locator("#visit")).to_have_attribute("href", SOURCES["welcome"])
+    starter = json.loads(download(page, "Save backup", ".json"))
+    blank = dict.fromkeys(ENTRY, "")
+    question = 'At your usual text size and again at 200%, what can you read on the welcome screen? Try opening the menu, visiting a section, then returning. Record any cropping or overlaps, your device and browser, and how you changed the text size.'
+    assert starter == dict(format="review-notebook-v1", rows=[], editing=None, draft=dict(
+        blank, project="Bindsight", source_revision="2026-12-22", source_url=SOURCES["welcome"],
+        source_location="Welcome page and section menu", claim_or_question=question,
+    ))
+    assert page.context.pages == pages
+    field = page.locator("[name=claim_or_question]")
+    notes = {"expected": "توقّع تجريبي", "observed": "ملاحظة تجريبية"}
+    for key, text in notes.items():
+        page.locator(f"[name={key}]").fill(text)
+    page.locator("[name=source_revision]").fill("2026-12-21")
+    expect(field).to_have_value(question)
+    corrected = json.loads(download(page, "Save backup", ".json"))
+    assert corrected["draft"] == dict(starter["draft"], source_revision="2026-12-21", **notes)
+    # Changing the fragment after typing must never refill, submit or clear the form.
+    field.fill("My own check")
+    page.evaluate("location.hash = 'records'")
+    page.evaluate("location.hash = 'try-bindsight'")
+    expect(field).to_have_value("My own check")
+    page.locator("[name=check_type]").select_option("other")
+    page.locator("[name=decision]").select_option("unverified")
+    page.locator("[name=limitations]").fill("تجربة محلية")
+    page.locator("[name=next_step]").fill("فحص مستقل")
+    page.get_by_role("button", name="Add entry").click()
+    result = download(page, "Save backup", ".json")
+    rows = json.loads(result)["rows"]
+    assert len(rows) == 1 and all(rows[0][k] == v for k, v in notes.items())
+    assert rows[0]["source_revision"] == "2026-12-21"
+    assert rows[0]["claim_or_question"] == "My own check"
+    verify_copy(page, result, "Backup verified")
+
+
 def check_review(page: Page, url: str) -> None:
     """Exercise the notebook in a fresh, network-guarded guest page."""
     page.clock.install(time=datetime(2026, 12, 22, 23, 55, tzinfo=timezone.utc))
+    check_welcome_exercise(page, url)
     response = page.goto(url + "review.html?theme=dark")
     assert response and response.ok
     expect(page.get_by_role("heading", name="Review notebook", exact=True)).to_be_visible()

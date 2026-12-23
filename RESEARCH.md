@@ -59,6 +59,12 @@ python -B tools/review_snapshot.py --json
 
 Record the source file, digest and README location for the figure you checked. A match establishes consistency between archived files. Scientific interpretation and independent reproduction remain open.
 
+## Try the Bindsight welcome page
+
+[Start the optional exercise](https://mikhaeelwahba.vercel.app/review.html#try-bindsight) in a fresh tab. The notebook fills in the public source, today’s UTC date and a question. Write what you expect before visiting. Choose **View source**, use your keyboard or touch screen, then return to record what happened. Note your browser, how you enlarged the text and whether the device was physical or simulated. Skip personal identifiers and screenshots. The controls are in English. Select **Check type** and **Finding**, describe the limits and the next check, then choose **Add entry**. A draft alone cannot be compared. To keep your work, choose **Save backup**, then **Verify backup** and select your saved file. Nothing is submitted.
+
+<p lang="ar" dir="rtl"><a href="https://mikhaeelwahba.vercel.app/review.html#try-bindsight">ابدأ تجربة صفحة الترحيب في بايندسايت</a> في علامة تبويب جديدة. المشاركة اختيارية. اكتب توقّعك قبل الضغط على <strong dir="ltr">View source</strong>. جرّب التنقّل باللمس أو بلوحة المفاتيح ثم عُد وسجّل ما لاحظته. اذكر المتصفّح وطريقة تكبير الخط وهل استخدمت جهازًا حقيقيًا أم محاكاة، دون بيانات شخصية أو صور للشاشة. أزرار الدفتر بالإنجليزية. اختر نوع الفحص من <strong dir="ltr">Check type</strong> والنتيجة من <strong dir="ltr">Finding</strong>، واكتب حدود الفحص والخطوة التالية. اضغط على <strong dir="ltr">Add entry</strong> لتسجيل الملاحظة، فالمسودّات لا تدخل في المقارنة. للاحتفاظ بعملك اختر <strong dir="ltr">Save backup</strong> ثم <strong dir="ltr">Verify backup</strong> وحدّد ملفّك المحفوظ. لا تُرسَل إجاباتك تلقائيًا.</p>
+
 ## Check the evidence behind a claim
 
 Use the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgpt.site/). Compare its claims with the [validation notes](https://github.com/mikhaeelatefrizk/bindsight/blob/0b5595b4de37eb49411f63ac18f92166e4ecd208/docs/validation-status.md). Keep predictions, controls and [withdrawn claims](https://github.com/mikhaeelatefrizk/bindsight/blob/0b5595b4de37eb49411f63ac18f92166e4ecd208/docs/results.md) distinct. Experimental binding remains unconfirmed.
