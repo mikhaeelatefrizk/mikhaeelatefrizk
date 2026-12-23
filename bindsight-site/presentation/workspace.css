@@ -67,6 +67,7 @@
 .mw-frame :is(a.skip,.mw-skip-list){
   position:fixed;left:1rem;top:0;transform:translateY(-150%);z-index:110;
   display:block;width:max-content;max-width:calc(100vw - 2rem);height:auto;
+  box-sizing:border-box;overflow-wrap:anywhere;
   margin:0;padding:.75rem 1rem;background:var(--paper);color:var(--ink);
   font:600 1rem/1.4 var(--sans);border:1px solid var(--gold);cursor:pointer;
   text-align:left;white-space:normal;
@@ -155,6 +156,13 @@
   .mw-frame .mw-plate .folio-kicker{margin-bottom:.9rem}
   .mw-frame .mw-plate .folio-rule{margin:1rem 0}
   .mw-frame .mw-plate .folio-actions{margin-top:.75rem}
+}
+
+/* Let a tall vertical caption size the artwork row, never the text below. */
+@media (max-width: 43.99rem) {
+  .mw-frame .mw-plate { display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; }
+  .mw-frame .mw-plate .folio-art, .mw-frame .mw-plate .folio-caption { grid-area: 1 / 1; }
+  .mw-frame .mw-plate .folio-caption { position: static; justify-self: start; margin-left: var(--shell-pad); }
 }
 
 /* Keep text readable when the browser's default font size is enlarged. */

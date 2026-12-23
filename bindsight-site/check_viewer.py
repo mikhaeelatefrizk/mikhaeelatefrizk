@@ -36,12 +36,14 @@ SHELL = """<!doctype html>
     <svg viewBox="737 74 612 798"><image href="/folio/study.png" width="1363" height="936"/></svg>
   </div>
   <div class="folio-shell"><div class="folio-copy">
+    <p class="folio-kicker">Free access <b>·</b> Read-only viewer</p>
     <p class="folio-title" id="project-title"><span>Bindsight</span></p>
     <div class="folio-actions">
       <a class="folio-continue" href="#structures">Explore results</a>
       <a class="folio-evidence" href="#evidence">Read the evidence</a>
     </div>
   </div></div>
+  <div class="folio-caption" aria-hidden="true"><span>Fig. 02</span><i></i>Ribbon fold study</div>
 </section>
 <main id="main" tabindex="-1">
   <div id="load-error" role="alert" hidden><button type="button">Retry</button></div>
@@ -373,6 +375,73 @@ def check_retry_focus(page):
     expect(page).to_have_url(url)
 
 
+def check_cover_spacing(page):
+    """An absolutely positioned caption used to overlap the second line of the label."""
+    fonts = "**/folio/fonts/*.woff2"
+    for blocked in (False, True):
+        if blocked:
+            page.route(fonts, lambda route: route.abort())
+        try:
+            page.goto(ORIGIN + f"/?cover={int(blocked)}")
+            for width, height, zoom in [(320, 568, 100), (320, 568, 200), (390, 844, 200)]:
+                page.set_viewport_size({"width": width, "height": height})
+                page.evaluate("z => document.documentElement.style.fontSize = z + '%'", zoom)
+                page.evaluate("document.fonts.ready")
+                skip = page.locator("a.skip")
+                skip.focus()
+                box = skip.bounding_box()
+                assert box["x"] >= 5 and box["x"] + box["width"] <= width - 5, box
+                assert skip.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+                caption = page.locator(".folio-caption")
+                expect(caption).to_be_visible()
+                expect(caption).to_contain_text("Ribbon fold study")
+                label = caption.bounding_box()
+                art = page.locator(".folio-art").bounding_box()
+                kicker = page.locator(".folio-kicker").bounding_box()
+                assert label["x"] >= 0 and label["x"] + label["width"] <= art["x"], label
+                assert label["y"] + label["height"] < kicker["y"], (zoom, blocked, label, kicker)
+        finally:
+            if blocked:
+                page.unroute(fonts)
+
+
+def check_basic_links(page):
+    """A failed frame stylesheet must not remove link stops in WebKit's reduced Tab mode."""
+    page.set_viewport_size({"width": 320, "height": 568})
+    url = ORIGIN + "/?basic-links"
+    frame = ORIGIN + "/folio/frame.css"
+    # Represent the wrapper's failure state without running its application.
+    shell = SHELL.replace('<html lang="en">', '<html lang="en" class="mw-basic">').replace(
+        '<section class="mw-plate"', '<section style="display:none!important" class="mw-plate"'
+    ).replace('<main id="main" tabindex="-1">', """
+    <div id="mw-startup" hidden><a href="">Reload</a></div>
+    <header class="masthead"><a href="#structures">Home</a><a href="#methods">Source</a></header>
+    <div class="app-shell"><aside class="rail"><nav>
+      <a href="#structures">Explorer</a><a href="#evidence">Evidence</a>
+      <a href="#methods">Methods</a><a href="#run">Run locally</a>
+    </nav></aside></div>
+    <main id="main" tabindex="-1">""")
+    page.route(frame, lambda route: route.abort())
+    page.route(url, lambda route: route.fulfill(content_type="text/html; charset=utf-8", body=shell))
+    try:
+        page.goto(url)
+        stops = page.locator("a.skip, .masthead a, .rail nav a")
+        expect(stops).to_have_count(7)
+        for link in stops.all():
+            expect(link).to_have_attribute("tabindex", "0")
+            page.keyboard.press("Tab")
+            expect(link).to_be_focused()
+        expect(page.locator("#mw-startup a")).to_have_attribute("tabindex", "0")
+        footer = page.locator(".mw-end a")
+        expect(footer).to_have_count(6)
+        for link in footer.all():
+            expect(link).to_have_attribute("tabindex", "0")
+        expect(page).to_have_url(url)
+    finally:
+        page.unroute(url)
+        page.unroute(frame)
+
+
 def check_reflow(page):
     page.set_viewport_size({"width": 320, "height": 568})
     page.goto(ORIGIN + "/")
@@ -487,7 +556,7 @@ def run(folder):
             for check in (
                 check_menu, check_responsive_focus, check_interrupted_navigation,
                 check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
-                check_retry_focus, check_reflow, check_section_contrast,
+                check_retry_focus, check_cover_spacing, check_basic_links, check_reflow, check_section_contrast,
             ):
                 check(page)
                 print(f"{check.__name__} passed")
