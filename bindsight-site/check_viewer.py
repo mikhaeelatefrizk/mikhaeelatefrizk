@@ -114,6 +114,109 @@ def check_menu(page):
     active(page, "evidence")
 
 
+def check_responsive_focus(page):
+    """Retain the keyboard position when the compact index becomes a rail."""
+    phone = {"width": 390, "height": 844}
+    desktop = {"width": 1180, "height": 820}
+    page.set_viewport_size(phone)
+    url = ORIGIN + "/?theme=light#methods"
+    page.goto(url)
+    opener = page.get_by_role("button", name="Open section index")
+    menu = page.get_by_role("dialog", name="Section index")
+    rail = page.locator(".spine")
+    tab_to(page, opener)
+    page.keyboard.press("Enter")
+    # The highlighted link need not be the current section.
+    tab_to(page, menu.locator('nav a[href="#evidence"]'))
+    page.set_viewport_size(desktop)
+    expect(menu).to_be_hidden()
+    expect(rail.locator('nav a[href="#evidence"]')).to_be_focused()
+    expect(opener).to_have_count(0)
+    active(page, "methods")
+    page.set_viewport_size(phone)
+    expect(opener).to_be_focused()
+    expect(opener).to_have_attribute("aria-expanded", "false")
+    expect(menu).to_be_hidden()
+
+    # The theme control exists in both layouts. Other content must keep focus.
+    page.keyboard.press("Shift+Tab")
+    expect(page.locator(".topbar .theme-switch")).to_be_focused()
+    page.set_viewport_size(desktop)
+    expect(rail.locator(".theme-switch")).to_be_focused()
+    page.set_viewport_size(phone)
+    expect(page.locator(".topbar .theme-switch")).to_be_focused()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    expect(menu.get_by_role("button", name="Close")).to_be_focused()
+    page.set_viewport_size(desktop)
+    expect(rail.locator('nav a[href="#methods"]')).to_be_focused()
+    content = page.locator(".molecule-controls button")
+    content.focus()
+    page.set_viewport_size(phone)
+    expect(opener).to_be_visible()
+    expect(content).to_be_focused()
+    page.set_viewport_size(desktop)
+    expect(rail).to_be_visible()
+    expect(content).to_be_focused()
+    expect(page).to_have_url(url)
+    page.set_viewport_size(phone)
+
+
+def check_interrupted_navigation(page):
+    """The four section links must work before CSS arrives and after a failure."""
+    stylesheet = ORIGIN + "/folio/navigation.css"
+    phone = {"width": 390, "height": 844}
+    desktop = {"width": 1180, "height": 820}
+    for outcome, size in [("late", phone), ("late", desktop), ("reading", phone), ("missing", phone)]:
+        pending = []
+        page.set_viewport_size(size)
+        page.route(stylesheet, lambda route: pending.append(route))
+        try:
+            # A unique document URL prevents a fragment-only history traversal.
+            path = f"/?theme=dark&test={outcome}-{size['width']}#methods"
+            with page.expect_request(stylesheet, timeout=5000):
+                page.goto(ORIGIN + path, wait_until="domcontentloaded")
+            if outcome in ("reading", "missing"):
+                page.locator("html").evaluate("root => root.dir = 'rtl'")
+            nav = page.get_by_role("navigation", name="Project sections")
+            expect(nav.get_by_role("link")).to_have_count(4)
+            expect(page.get_by_role("button", name="Open section index")).to_have_count(0)
+            target = nav.locator('a[href="#evidence"]')
+            tab_to(page, target)
+            assert len(pending) == 1
+            if outcome == "missing":
+                pending.pop().abort()
+                page.wait_for_load_state("load")
+                expect(target).to_be_focused()
+                page.keyboard.press("Enter")
+                expect(page.locator("#main")).to_be_focused()
+                active(page, "evidence")
+                page.set_viewport_size(desktop)
+                expect(nav.get_by_role("link")).to_have_count(4)
+            else:
+                content = page.locator(".molecule-controls button")
+                if outcome == "reading":
+                    content.focus()
+                # Continue to the fixture's local asset handler. Never go online.
+                pending.pop().fallback()
+                page.wait_for_load_state("load")
+                if outcome == "reading":
+                    expect(page.get_by_role("button", name="Open section index")).to_be_visible()
+                    expect(content).to_be_focused()
+                    expect(page.locator("html")).to_have_attribute("dir", "rtl")
+                elif size == phone:
+                    expect(page.get_by_role("button", name="Open section index")).to_be_focused()
+                    expect(nav).to_have_count(0)
+                else:
+                    expect(target).to_be_focused()
+                active(page, "methods")
+        finally:
+            for route in pending:
+                route.abort()
+            page.unroute(stylesheet)
+    page.set_viewport_size(phone)
+
+
 def check_back(page):
     page.goto(ORIGIN + "/")
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
@@ -289,7 +392,8 @@ def run(folder):
             page = context.new_page()
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             for check in (
-                check_menu, check_back, check_fallback, check_icons, check_shortcuts,
+                check_menu, check_responsive_focus, check_interrupted_navigation,
+                check_back, check_fallback, check_icons, check_shortcuts,
                 check_retry_focus, check_reflow,
             ):
                 check(page)
