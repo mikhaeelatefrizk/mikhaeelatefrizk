@@ -25,6 +25,11 @@ jobs:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    container:
+      # Microsoft Playwright for Python v1.60.0-noble. Update this digest
+      # with both browser requirements files so installed engines still match.
+      image: mcr.microsoft.com/playwright/python@sha256:8ff591d613b01c884cc488339ed4318b4513eaf0c57a164a878ba49e70e3f384
+      options: --shm-size=1g
     strategy:
       fail-fast: false
       matrix:
@@ -33,15 +38,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Install only the browser test dependencies
         run: |
           python -m pip install -r web-checks/bindsight/requirements.txt -r web-checks/dnase/requirements.txt
-          python -m playwright install --with-deps ${{ matrix.engine }}
+          python -c "from importlib.metadata import version; assert version('playwright') == '1.60.0'"
+          python -m pip check
       - name: Bindsight guest experience
-        run: python -m pytest web-checks/bindsight -v --tb=short -k ${{ matrix.engine }}
+        run: |
+          # Firefox requires a home directory owned by the browser user.
+          browser_home=$(mktemp -d)
+          HOME="$browser_home" python -m pytest web-checks/bindsight -v --tb=short -k ${{ matrix.engine }}
       - name: DNAse guest experience
         if: ${{ !cancelled() }}
-        run: python -m pytest web-checks/dnase -v --tb=short -k ${{ matrix.engine }}
+        run: |
+          # Firefox requires a home directory owned by the browser user.
+          browser_home=$(mktemp -d)
+          HOME="$browser_home" python -m pytest web-checks/dnase -v --tb=short -k ${{ matrix.engine }}
