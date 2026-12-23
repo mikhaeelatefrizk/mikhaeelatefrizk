@@ -51,7 +51,7 @@ If a save stops midway, retry from the same job. MediaGrab checks earlier copies
 
 ## Audit a reported number
 
-The [Gulf genomics portfolio snapshot](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/tree/647575b085c76c0511f7fa3e4c34eb284f9c28da) contains five AI-assisted work samples. From an extracted copy of that revision, run this offline with Python 3.9 or newer.
+The [Gulf genomics portfolio snapshot](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/tree/9fc369148adb2ce99df6c3564249f5b4896e6010) contains five AI-assisted work samples. Each sample links back to [instructions for citing the exact file](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/blob/9fc369148adb2ce99df6c3564249f5b4896e6010/README.md#citing-a-work-sample). From an extracted copy of that revision, run this offline with Python 3.9 or newer.
 
 ```sh
 python -B tools/review_snapshot.py --json
@@ -67,7 +67,7 @@ Use the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgp
 
 [Open the review notebook](https://mikhaeelwahba.vercel.app/review.html). It works in the current tab after the page loads. Choose a public source or paste a public HTTPS address, then add an exact page, table or file. A dated web page can change, so keep a permitted copy separately. Avoid private links or confidential information.
 
-**Add entry** records the result in the tab. **Save backup** downloads the entries and current draft as JSON. Confirm the download before closing the tab. If a field exceeds its limit, save a draft backup before shortening it. The file must fit within 5 MiB. Earlier notebook versions may reject long drafts. The browser can still warn you because it cannot tell whether the file was kept. **Open backup** restores a notebook. It asks before replacing work. Editing updates the last recorded time, so keep separate backups for a history of revisions.
+**Add entry** records the result in the tab. **Save backup** downloads the entries and current draft as JSON. Choose **Verify backup** and select the downloaded file. This checks each entry in order, including dates, the draft and which entry you were editing. If the file differs, keep this tab open and save a fresh backup. Verification leaves the open work and any comparison in place. Keep a second reviewer’s file separately. A match confirms the contents at that moment. It cannot establish authorship or scientific validity. Files with repeated fields are rejected. If a field exceeds its limit, save a draft backup before shortening it. The file must fit within 5 MiB. Earlier notebook versions may reject long drafts. The browser can still warn you because it cannot tell whether the file was kept. **Open backup** restores a notebook. It asks before replacing work. Editing updates the last recorded time, so keep separate backups for a history of revisions.
 
 ### Check a claim with a colleague
 

@@ -323,6 +323,50 @@ def compare(page, raw):
     expect(page.locator("#compare")).to_be_enabled()
 
 
+def verify_copy(page, raw, expected):
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("button", name="Verify backup", exact=True).click()
+    chooser.value.set_files({"name": "saved.json", "mimeType": "application/json", "buffer": raw})
+    expect(page.locator("#verify")).to_be_enabled()
+    expect(page.locator("#notice")).to_contain_text(expected)
+
+
+def check_saved_copy(page, before, incoming, question, open_question):
+    """A damaged file must never replace a draft or hide a disagreement."""
+    notice = page.locator("#notice")
+    group = page.locator("#comparison-list > details")
+    saved = json.dumps(before, sort_keys=True, indent=2, ensure_ascii=False).encode()
+    for candidate, reason in (
+        (dict(before, draft=dict(before["draft"], observed="stale")), "draft differs"),
+        (dict(before, editing=None), "entry being edited differs"),
+        (dict(before, rows=[dict(before["rows"][0], reviewed_utc="2020-01-01T00:00:00.000Z")]), "Entry 1 differs"),
+        (json.loads(question), "number of entries differs"),
+    ):
+        verify_copy(page, json.dumps(candidate).encode(), reason)
+        expect(group).to_have_attribute("data-status", "conflict")
+    verify_copy(page, saved, "Backup verified")
+    expect(group).to_have_attribute("data-status", "conflict")
+    expect(page.get_by_role("button", name="Update entry")).to_be_visible()
+
+    # JSON.parse keeps the last occurrence, including escaped names.
+    # Include duplicates where the retained value would still match.
+    repeated = saved.replace(b'"draft":', b'"dr\\u0061ft": {}, "draft":', 1)
+    assert repeated != saved and json.loads(repeated) == before
+    verify_copy(page, repeated, "repeats a field")
+    restore(page, repeated)
+    expect(notice).to_contain_text("repeats a field")
+    hidden = question.replace(b'"observed":', b'"observed":"private","obs\\u0065rved":', 1)
+    assert hidden != question and json.loads(hidden) == json.loads(question)
+    open_question(hidden)
+    expect(notice).to_contain_text("repeats a field")
+    peer = json.dumps(incoming).replace('"decision": "matches"', '"decision":"matches","decis\\u0069on":"differs"', 1)
+    assert json.loads(peer)["rows"][0]["decision"] == "differs"
+    compare(page, peer.encode())
+    expect(notice).to_contain_text("repeats a field")
+    expect(group).to_have_attribute("data-status", "conflict")
+    assert json.loads(download(page, "Save backup", ".json")) == before
+
+
 def check_exchange(page):
     # The earlier exercise leaves one recorded finding here. Start another
     # private edit, then export the recorded question and answers separately.
@@ -378,6 +422,7 @@ def check_exchange(page):
     expect(groups.locator("em, a")).to_have_count(0)
     expect(panel).not_to_contain_text("unsaved")
     check_layout(page)
+    check_saved_copy(page, before, incoming, question, open_question)
     for invalid in (b"{", b"\xff", b"0" * (5 * 1024 * 1024 + 1)):
         compare(page, invalid)
         expect(notice).to_contain_text("Could not compare")
@@ -546,6 +591,7 @@ def check_review(page: Page, url: str) -> None:
     assert response and response.ok
     expect(page.get_by_role("heading", name="Review notebook", exact=True)).to_be_visible()
     expect(page.locator("#backup")).to_be_disabled()
+    expect(page.locator("#verify")).to_be_disabled()
     expect(page.locator("#csv")).to_be_disabled()
     expect(page.locator("#count")).to_have_text("0")
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
