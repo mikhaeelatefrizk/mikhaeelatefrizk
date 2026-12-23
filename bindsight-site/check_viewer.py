@@ -471,6 +471,45 @@ def check_basic_links(page):
         page.unroute(frame)
 
 
+def check_brand_spacing(page):
+    """Text spacing and zoom together used to place the first line above the screen."""
+    spacing = "* { line-height:1.5!important; letter-spacing:.12em!important; word-spacing:.16em!important }"
+    fonts = "**/folio/fonts/*.woff2"
+    for blocked in (False, True):
+        if blocked:
+            page.route(fonts, lambda route: route.abort())
+        try:
+            page.set_viewport_size({"width": 433, "height": 748})
+            page.goto(ORIGIN + f"/?spacing={int(blocked)}")
+            page.add_style_tag(content="html {font-size:200% !important}" + spacing)
+            expect(page.locator("html")).to_have_css("font-size", "32px")
+            page.locator("#mw-navigation").evaluate("""(host, css) => {
+                const style = document.createElement('style');
+                style.textContent = css;
+                host.shadowRoot.append(style);
+            }""", spacing)
+            page.evaluate("document.fonts.ready")
+            brand = page.locator(".topbar .mobile-brand")
+            tab_to(page, brand)
+            for width in (320, 390, 432, 433, 480, 520, 568, 640, 768, 1023):
+                page.set_viewport_size({"width": width, "height": 748})
+                expect(brand).to_be_focused()
+                assert brand.evaluate("""async el => {
+                    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                    const bar = el.closest('.topbar');
+                    const right = bar.querySelector('button').getBoundingClientRect().left;
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    const lines = [...range.getClientRects()];
+                    return lines.length > 0 && [el.getBoundingClientRect(), ...lines].every(r =>
+                        r.top >= 0 && r.bottom <= bar.getBoundingClientRect().bottom + 1 &&
+                        r.left >= 0 && r.right <= right + 1);
+                }"""), (width, blocked)
+        finally:
+            if blocked:
+                page.unroute(fonts)
+
+
 def check_reflow(page):
     page.set_viewport_size({"width": 320, "height": 568})
     page.goto(ORIGIN + "/")
@@ -585,7 +624,7 @@ def run(folder):
             for check in (
                 check_menu, check_responsive_focus, check_interrupted_navigation,
                 check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
-                check_retry_focus, check_cover_spacing, check_basic_links, check_reflow, check_section_contrast,
+                check_retry_focus, check_cover_spacing, check_basic_links, check_brand_spacing, check_reflow, check_section_contrast,
             ):
                 check(page)
                 print(f"{check.__name__} passed")
