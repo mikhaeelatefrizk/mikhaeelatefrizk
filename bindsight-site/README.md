@@ -11,7 +11,7 @@ from the repository root. The browser check uses Playwright and Chrome or Chromi
 Set `CHROME_BIN` to choose an installed executable. CI uses the runner's Chrome.
 
 The browser opens an isolated fixture with the actual presentation assets.
-It checks keyboard navigation, Escape, theme handoff, browser Back, unknown
-bookmarks and a 320 pixel menu with enlarged text. Unexpected network requests
+It checks keyboard navigation, Escape, theme handoff, Back and Forward after a
+theme change on both phone and desktop layouts, unknown bookmarks and a 320 pixel menu with enlarged text. Unexpected network requests
 fail the test. The fixture contains no research data. Before publishing, test
 the actual hosted wrapper as well, including failure recovery and direct links.
