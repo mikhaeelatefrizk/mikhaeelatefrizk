@@ -11,6 +11,12 @@ from viewer_support import PORTFOLIO, SITE
 
 VIEWPORTS = {"chromium": (1366, 864), "firefox": (820, 1180), "webkit": (390, 844)}
 
+# Chromium sometimes labels the six video posters in portfolio/index.html as "other".
+POSTER = (
+    r"/films/(?:affect-labeling-review|bindsight|dnase|evidarium|"
+    r"gulf-genomics-portfolio|mikhaeelatefrizk)\.jpg"
+)
+
 # Only the files the public pages load themselves. No jobs, accounts or package downloads.
 FILES = {
     SITE: {
@@ -24,7 +30,8 @@ FILES = {
         "script": r"/(?:theme|portfolio)\.js",
         "stylesheet": r"/portfolio\.css",
         "font": r"/fonts/[\w.-]+\.woff2",
-        "image": r"/(?:study\.png|films/[\w-]+\.jpg|mark\.(?:png|svg))",
+        "image": rf"/(?:study\.png|mark\.(?:png|svg))|{POSTER}",
+        "other": POSTER,
     },
 }
 

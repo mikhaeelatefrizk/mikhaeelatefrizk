@@ -19,16 +19,18 @@ python -m pytest web-checks/bindsight -v --tb=short
 python -m pytest web-checks/bindsight -v --tb=short -k webkit
 ```
 
-A full run should collect 15 cases across Chromium at 1366 × 864, Firefox at 820 × 1180 and WebKit at 390 × 844. Each browser also exercises compact and landscape menus. A single-engine run should select five cases.
+A full run should collect 21 cases across Chromium at 1366 × 864, Firefox at 820 × 1180 and WebKit at 390 × 844. Each browser also exercises compact and landscape menus. A single-engine run should select seven cases.
 
 | Journey | Expected behavior |
 | --- | --- |
 | Portfolio round trip | One Bindsight project card opens in light mode. Switching the theme updates the paint, footer and return link. All projects returns to the visible Projects heading and restores the dark theme. |
 | Public sections | The cover advertises free read-only access. All four destinations update their title, location, main focus and visible section. Back and forward restore the correct view. No forms, password fields, file inputs or checkout links appear. |
-| Keyboard and rotation | A direct section link bypasses the cover. The compact controls are at least 44 CSS pixels in both dimensions. The dialog has accessible names and focus wraps at both ends. Escape restores the opener. The return link stays reachable after rotation. |
+| Keyboard history | Tab reaches Read the evidence. Enter and Forward focus the workspace. Back twice restores the visible, unobstructed launch link on each return, including when the compact menu was open. |
+| Keyboard shortcuts | The first Tab reveals Skip to workspace. A second shortcut bypasses the long collection and focuses the first enabled viewer control. Both shortcuts hide again after use and leave the URL unchanged. |
+| Keyboard and rotation | A direct section link bypasses the cover. Skip to workspace keeps the Methods section open. The compact controls are at least 44 CSS pixels in both dimensions. The dialog has accessible names and focus wraps at both ends. Escape restores the opener. The return link stays reachable after rotation. |
 | Theme storage | A chosen theme survives a fresh visit. A browser that denies local storage still allows a visit and theme changes. |
-| Unavailable data | A single request receives a simulated 503 inside the test profile. The viewer shows an alert and no substitute entries. Retry must receive a live JSON response and render a selection. |
+| Unavailable data | A single request receives a simulated 503 inside the test profile. The viewer shows an alert and no substitute entries. Tab reaches Retry and Enter restores the selection from a live JSON response. |
 
 The network guard allows only the required public documents and assets. It blocks WebSockets, service workers, unexpected destinations and writes. It excludes the hosting provider's challenge script. A new asset, route or redirect needs review before the allowlist changes. Failed HTTP responses and page exceptions fail the run. Keep raw traces and test reports outside source control.
 
-These are simulated browser sizes. In WebKit, the default tab order can skip links, so the keyboard test focuses the first link explicitly before checking both wrap directions. The suite checks selected accessibility behaviors. It does not verify physical device behavior, certify accessibility, validate scientific results or run an analysis. It never follows the optional account link.
+These are simulated browser sizes. All three engines use Tab and Shift+Tab to check the menu’s focus loop. The shortcut checks use the live presentation without injecting styles. The suite checks selected accessibility behaviors. It does not verify physical device behavior, certify accessibility, validate scientific results or run an analysis. It never follows the optional account link.
