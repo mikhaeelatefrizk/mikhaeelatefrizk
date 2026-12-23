@@ -18,6 +18,10 @@ Open Evidarium in [English](https://evidarium.mikhaeelatef.chatgpt.site/screenin
 
 ### Compare decisions without sharing a private review
 
+[Practice with two fictional studies](practice/README.md) · [تدرّب على مراجعة دراستين خياليتين](practice/README.md#arabic)
+
+Try the full comparison in two tabs before handling real references. The exercise uses a train timetable and two scripted votes per reviewer. It shows how to protect private notes, resolve a disagreement and reopen the comparison.
+
 For two reviewers, use **Prepare a file for a second reviewer** above the screening queue. Inspect the question, criteria and references before downloading a **reviewer starter**. It contains no votes. If you omit abstracts or links, both reviewers must start from this same file in separate empty tabs. Choose **Open reviewer starter** before saving on the device.
 
 Finish screening independently before exchanging the **peer file**. Share only with permission. A person with the same references can match the choices. Keep both full backups private. Record how you resolve each disagreement or uncertain result in the separate comparison report. Retain the original peer file to resume. These files are unencrypted. See [the comparison guide](https://evidarium.mikhaeelatef.chatgpt.site/guide#compare-reviewers) or [خطوات المقارنة](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar#compare-reviewers).

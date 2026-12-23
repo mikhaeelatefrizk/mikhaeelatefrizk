@@ -1,0 +1,14 @@
+[
+  {
+    "type": "article-journal",
+    "title": "1 · Weekend departures · رحلات العطلة",
+    "abstract": "Practice only. We compared weekday and weekend departure times at twelve fictional stations over six weeks. للتدريب فقط. قارنّا مواعيد المغادرة في أيام العمل وعطلة الأسبوع في اثنتي عشرة محطة خيالية لمدة ستة أسابيع.",
+    "note": "Practice note A. This field should stay out of the starter."
+  },
+  {
+    "type": "article-journal",
+    "title": "2 · Platform counts · عدد الأرصفة",
+    "abstract": "Practice only. We counted platforms at ten fictional stations. We did not measure departure times. للتدريب فقط. أحصينا الأرصفة في عشر محطات خيالية. لم نرصد مواعيد المغادرة.",
+    "note": "Practice note B. This field should stay out of the starter."
+  }
+]
