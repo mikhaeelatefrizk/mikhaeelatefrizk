@@ -1,10 +1,10 @@
 name: Portfolio release
 on:
   pull_request:
-    paths: ['portfolio/**', 'web-checks/portfolio/**', '.github/workflows/portfolio-release.yml']
+    paths: ['portfolio/**', 'web-checks/portfolio/**', 'RESEARCH.md', 'review-record.csv', '.github/workflows/portfolio-release.yml']
   push:
     branches: [main]
-    paths: ['portfolio/**', 'web-checks/portfolio/**', '.github/workflows/portfolio-release.yml']
+    paths: ['portfolio/**', 'web-checks/portfolio/**', 'RESEARCH.md', 'review-record.csv', '.github/workflows/portfolio-release.yml']
   workflow_dispatch:
 
 permissions:
@@ -103,7 +103,7 @@ jobs:
           if [[ "$current" != "$GITHUB_SHA" ]]; then
             for commit in "$current" "$GITHUB_SHA"; do
               gh api "repos/$GITHUB_REPOSITORY/git/trees/$commit?recursive=1" |
-                jq -er 'if .truncated then error("Incomplete source tree") else .tree[] | select(.path=="portfolio" or .path=="web-checks/portfolio" or .path==".github/workflows/portfolio-release.yml") | [.path,.sha] | @tsv end' > "$RUNNER_TEMP/$commit.files"
+                jq -er 'if .truncated then error("Incomplete source tree") else .tree[] | select(.path=="portfolio" or .path=="web-checks/portfolio" or .path=="RESEARCH.md" or .path=="review-record.csv" or .path==".github/workflows/portfolio-release.yml") | [.path,.sha] | @tsv end' > "$RUNNER_TEMP/$commit.files"
             done
             diff "$RUNNER_TEMP/$GITHUB_SHA.files" "$RUNNER_TEMP/$current.files"
           fi

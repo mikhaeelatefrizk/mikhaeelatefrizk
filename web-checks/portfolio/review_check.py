@@ -91,6 +91,16 @@ def check_layout(page):
     }"""), "Notebook content extends beyond the viewport"
 
 
+def check_guide(target, revision):
+    """The selected record and its interpretation must refer to the same revision."""
+    guide = (Path(__file__).resolve().parents[2] / "RESEARCH.md").read_text(encoding="utf-8")
+    assert f"]({target})" in guide, f"Missing or stale notebook reference in guide: {target}"
+    if target.startswith(GITHUB):
+        project = target.removeprefix(GITHUB).split("/")[0]
+        versions = set(re.findall(re.escape(GITHUB + project) + r"/(?:blob|tree)/([\w.-]+)", guide))
+        assert versions == {revision}, f"Mixed guide revisions for {project}: {versions}"
+
+
 def check_sources(page):
     link = page.locator("#visit")
     starter = page.locator("#starter")
@@ -111,6 +121,7 @@ def check_sources(page):
             label = "Large files" if key == "checks" else "Export references from a personal review"
             expect(page.locator("[name=source_location]")).to_have_value(label)
         target = address.format(revision=revision)
+        check_guide(target, revision)
         expect(page.locator("[name=source_url]")).to_have_value(target)
         expect(link).to_be_visible()
         expect(link).to_have_attribute("href", target)
