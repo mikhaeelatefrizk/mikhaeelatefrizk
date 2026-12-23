@@ -247,6 +247,46 @@ def check_back(page):
         active(page, "structures")
 
 
+def check_theme_traversal(page):
+    """Crossing a query-string change can suppress the browser's hashchange."""
+    plate = page.locator(".mw-plate")
+    root = page.locator("html")
+    for width in (1180, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        start = ORIGIN + f"/?theme=light&case={width}"
+        destination = ORIGIN + f"/?theme=dark&case={width}#evidence"
+        page.goto(start)
+        cover = page.locator(".folio-evidence")
+        cover.press("Enter")
+        expect(page.locator("#main")).to_be_focused()
+        page.locator("#mw-navigation .theme-switch:visible").click()
+        expect(page).to_have_url(destination)
+        expect(root).to_have_attribute("data-theme", "dark")
+        history_size = page.evaluate("history.length")
+        for attempt in range(2):
+            if attempt and width < 1024:
+                page.get_by_role("button", name="Open section index").click()
+                expect(page.get_by_role("dialog")).to_be_visible()
+            page.go_back()
+            expect(page).to_have_url(start)
+            expect(page.get_by_role("dialog")).to_be_hidden()
+            expect(plate).to_be_visible()
+            expect(cover).to_be_focused()
+            expect(cover).to_be_in_viewport()
+            expect(root).to_have_attribute("data-theme", "light")
+            expect(page.locator("#mw-navigation [data-return]").first).to_have_attribute(
+                "href", "https://mikhaeelwahba.vercel.app/?theme=light#projects"
+            )
+            active(page, "structures")
+            page.go_forward()
+            expect(page).to_have_url(destination)
+            expect(plate).to_be_hidden()
+            expect(page.locator("#main")).to_be_focused()
+            expect(root).to_have_attribute("data-theme", "dark")
+            active(page, "evidence")
+            assert page.evaluate("history.length") == history_size
+
+
 def check_fallback(page):
     page.goto(ORIGIN + "/#unknown-section")
     active(page, "structures")
@@ -393,7 +433,7 @@ def run(folder):
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             for check in (
                 check_menu, check_responsive_focus, check_interrupted_navigation,
-                check_back, check_fallback, check_icons, check_shortcuts,
+                check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
                 check_retry_focus, check_reflow,
             ):
                 check(page)

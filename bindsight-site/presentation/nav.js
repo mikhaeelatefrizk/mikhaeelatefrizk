@@ -82,11 +82,10 @@
       else main.scrollIntoView({block:'start',behavior:'instant'});
     }
     let fromCover = null;
+    let viewerURL = new URL(location.href);
     function followSection(event){
       if(event.defaultPrevented || event.button || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey)return;
-      if (!location.hash) {
-        fromCover = event.currentTarget.closest('.folio-actions') ? event.currentTarget : null;
-      }
+      if (!location.hash) fromCover = event.currentTarget;
       // Include same-section clicks, which do not emit a hashchange.
       requestAnimationFrame(()=>workspace(true));
     }
@@ -105,7 +104,28 @@
           tail.replaceChildren(template.content.cloneNode(true));
         }
       }
+      // A theme change replaces only the current history entry. When Back or
+      // Forward crosses two different queries the browser sends popstate but
+      // no hashchange, even if the fragment changed. Notify the existing
+      // fragment listeners once. Leave same-query navigation to the browser.
+      addEventListener('popstate', () => {
+        const previous = viewerURL;
+        viewerURL = new URL(location.href);
+        if (previous.search === viewerURL.search) return;
+        const explicit = viewerURL.searchParams.get('theme');
+        if (valid(explicit) && explicit !== root.dataset.theme) {
+          // A historical link should not overwrite the user's saved preference.
+          applyTheme(explicit, false);
+          update();
+        }
+        if (previous.hash !== viewerURL.hash) {
+          dispatchEvent(new HashChangeEvent('hashchange', {
+            oldURL: previous.href, newURL: viewerURL.href
+          }));
+        }
+      });
       addEventListener('hashchange', event => {
+        viewerURL = new URL(location.href);
         // A history traversal may leave the mobile index open on a page
         // different from the one that launched it. Close it before focusing.
         if (menu.open) menu.close();
@@ -120,6 +140,13 @@
           if (!link.isConnected || location.hash !== next || menu.open) return;
           if (next) {
             workspace(true);
+            return;
+          }
+          // The compact link lives inside a closed dialog. Focus its opener
+          // or the corresponding rail link if the layout changed meanwhile.
+          if (link.getRootNode() === shadow) {
+            const rail = [...shadow.querySelectorAll('.spine nav a')].find(a => a.hash === link.hash);
+            (rail?.getClientRects().length ? rail : shadow.getElementById('open'))?.focus();
             return;
           }
           if (link.getClientRects().length === 0) return;
@@ -260,6 +287,7 @@
         if(current.searchParams.has('theme')){
           current.searchParams.set('theme',root.dataset.theme);
           history.replaceState(history.state,'',current);
+          viewerURL = current;
         }
         update();
       };
