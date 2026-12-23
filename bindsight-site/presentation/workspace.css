@@ -67,7 +67,12 @@
   font:600 1rem/1.4 var(--sans);border:1px solid var(--gold);cursor:pointer;
   text-align:left;white-space:normal;
 }
+/* Transformed ancestors can bring translated fixed controls back into view. */
+.mw-frame :is(a.skip,.mw-skip-list):not(:focus){
+  opacity:0;clip-path:inset(50%);pointer-events:none;transition:none
+}
 .mw-frame :is(a.skip,.mw-skip-list):focus{
+  opacity:1;clip-path:none;pointer-events:auto;transition:none;
   top:4.25rem;transform:none;outline:2px solid var(--gold);outline-offset:3px
 }
 .mw-frame .folio-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.6rem;margin-top:1.8rem}
@@ -86,6 +91,12 @@
   .mw-frame .folio-actions{margin-top:1.15rem;gap:.15rem 1.15rem}
   .mw-frame .folio-actions a{font-size:.925rem}
   .mw-frame .folio-actions .folio-continue{padding-inline:.9rem}
+}
+/* Leave room below the cover for the floating Safari toolbar. */
+@supports (-webkit-touch-callout: none){
+  @media(max-width:44rem) and (orientation:portrait){
+    .mw-frame .mw-plate[data-edition="bindsight"]{margin-block-end:clamp(0px,100lvh - 100svh,8rem)}
+  }
 }
 @media(max-width:22rem){
   .mw-frame .folio-actions{gap:.1rem .9rem}

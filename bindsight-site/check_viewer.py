@@ -43,7 +43,10 @@ SHELL = """<!doctype html>
     </div>
   </div></div>
 </section>
-<main id="main" tabindex="-1"><h1>Workspace</h1></main>
+<main id="main" tabindex="-1"><h1>Workspace</h1>
+  <div id="binder-list"></div>
+  <div class="molecule-controls"><button type="button">Viewer controls</button></div>
+</main>
 </body></html>"""
 
 
@@ -141,6 +144,32 @@ def check_fallback(page):
     active(page, "structures")
 
 
+def check_shortcuts(page):
+    page.goto(ORIGIN + "/?test=shortcuts#structures")
+    jumps = page.locator("a.skip, .mw-skip-list")
+    expect(jumps).to_have_count(2)
+    # A transformed ancestor can bring an off-screen fixed button back into
+    # the visible area during the entry animation, particularly in Safari.
+    page.add_style_tag(content="main { transform: translateZ(0); margin-top: 12rem }")
+    for jump in jumps.all():
+        expect(jump).to_have_css("opacity", "0")
+        expect(jump).to_have_css("pointer-events", "none")
+        tab_to(page, jump)
+        expect(jump).to_be_focused()
+        expect(jump).to_have_css("opacity", "1")
+        expect(jump).to_have_css("pointer-events", "auto")
+        expect(jump).to_have_css("clip-path", "none")
+        expect(jump).to_be_in_viewport(ratio=0.99)
+        if not jump.evaluate("""el => {
+            const {x, y, width, height} = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }"""):
+            raise AssertionError("Focused shortcut is covered")
+    page.keyboard.press("Enter")
+    expect(page.locator(".molecule-controls button")).to_be_focused()
+    expect(jumps.last).to_have_css("opacity", "0")
+
+
 def check_reflow(page):
     page.set_viewport_size({"width": 320, "height": 568})
     page.goto(ORIGIN + "/")
@@ -199,7 +228,7 @@ def run(folder):
             context.route_web_socket("**/*", refuse_socket)
             page = context.new_page()
             page.on("pageerror", lambda exc: errors.append(str(exc)))
-            for check in (check_menu, check_back, check_fallback, check_reflow):
+            for check in (check_menu, check_back, check_fallback, check_shortcuts, check_reflow):
                 check(page)
                 print(f"{check.__name__} passed")
             if missing := set(assets) - loaded:
