@@ -6,6 +6,8 @@ Choose the task closest to yours. The links below are public and free to read. F
 
 Start with the [affect labeling source table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/193991ce8dbdd34ae31a04783a7dc033e3d2f38d/meta-analysis/contrast_sources.csv). Find a comparison in the first column and follow the DOI when available. Matejka 2013 has a title match only. Compare its title with PMID 23675363. Tabibnia 2008 has a DOI but no snapshot match. Treat missing matches and unassessed risk of bias as gaps. The [revised analysis](https://github.com/mikhaeelatefrizk/affect-labeling-review/tree/193991ce8dbdd34ae31a04783a7dc033e3d2f38d) documents corrections since the archived preprint. Group rows by `study_id` before counting studies. Three rows share the Kircanski intervention arm. Compare the [leave-one-study-out results](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/193991ce8dbdd34ae31a04783a7dc033e3d2f38d/meta-analysis/leave_one_study_out.csv) to see why this matters. The [quality report](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/193991ce8dbdd34ae31a04783a7dc033e3d2f38d/data/QUALITY_REPORT.md) explains the gaps in the screening record.
 
+The [paper-by-paper audit](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/data/screening/match_audit.csv) puts the curated title, DOI and year beside the matching search record. Inspect the flags and the eight unmatched papers. A reconstructed link cannot establish the original screening decision.
+
 ## Export references from a personal review
 
 Open Evidarium in [English](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en) or [العربية](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar). Save your decisions before choosing included references. Compare the downloaded count with the saved selection. RIS and BibTeX omit abstracts, private notes and screening reasons. Keep your full review backup separately so you can resume. See the [export guide](https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references) or [دليل التصدير](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar#export-references).
@@ -31,6 +33,12 @@ Record the source file, digest and README location for the figure you checked. A
 Compare the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgpt.site/) with its [validation notes](https://github.com/mikhaeelatefrizk/bindsight/blob/main/docs/validation-status.md). Keep predictions, controls and [withdrawn claims](https://github.com/mikhaeelatefrizk/bindsight/blob/0b5595b4de37eb49411f63ac18f92166e4ecd208/docs/results.md) distinct. Experimental binding remains unconfirmed.
 
 ## Record what happened
+
+[Open the review notebook](https://mikhaeelwahba.vercel.app/review.html). It works in the current tab after the page loads. Choose a public source or paste a public HTTPS address, then add an exact page, table or file. A dated web page can change, so keep a permitted copy separately. Avoid private links or confidential information.
+
+**Add entry** records the result in the tab. **Save backup** downloads the entries and current draft as JSON. Confirm the download before closing the tab. The browser can still warn you because it cannot tell whether the file was kept. **Open backup** restores a notebook. It asks before replacing work. Editing updates the last recorded time, so keep separate backups for a history of revisions.
+
+**Export CSV** uses the [review record](review-record.csv) columns and excludes unfinished edits. It prefixes formula-like text with an apostrophe. Use the JSON backup for exact text. Neither file is encrypted. Share only after reviewing the contents.
 
 In the CSV, use a permanent link or commit ID for the source revision. For a live service, record the date, page and visible version if available. Write down the expected outcome **before** checking. Describe what you observed and choose a decision such as `matches`, `differs` or `unverified`. A failed download belongs in the last category. Record the limitation and the next independent check someone could do.
 

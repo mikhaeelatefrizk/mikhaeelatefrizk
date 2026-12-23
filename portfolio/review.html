@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f1ec">
+<meta name="description" content="Record a research claim, source version, expected result and what you found. Download your notes and resume in your browser.">
+<title>Review notebook — Mikhaeel Wahba</title>
+<link rel="canonical" href="https://mikhaeelwahba.vercel.app/review.html">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/portfolio.css">
+<link rel="stylesheet" href="/review.css">
+<script defer src="/review.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to notebook</a>
+<header class="folio shell">
+  <a href="/#research" id="back"><span aria-hidden="true">←</span> Mikhaeel Wahba<span class="dot">.</span></a>
+  <nav aria-label="Notebook">
+    <a href="#records">Entries <span id="count">0</span></a>
+    <button type="button" id="theme" hidden>Dark theme</button>
+  </nav>
+</header>
+<main class="shell" id="main" tabindex="-1">
+  <div class="intro">
+    <div>
+      <p class="micro section-marker">Research / Field notes</p>
+      <h1>Review notebook</h1>
+      <p>Could someone else find the same result? Record the claim, the exact source and what you found.</p>
+    </div>
+    <div class="files">
+      <p>Your notes stay in this tab. Save a backup before you leave. It includes your draft.</p>
+      <div class="actions">
+        <button id="backup" type="button" class="primary" disabled>Save backup</button>
+        <button id="restore" type="button" disabled>Open backup</button>
+        <input type="file" accept=".json,application/json" id="file" hidden>
+      </div>
+    </div>
+  </div>
+  <noscript><p>Enable JavaScript to use the notebook or <a href="https://raw.githubusercontent.com/mikhaeelatefrizk/mikhaeelatefrizk/main/review-record.csv">download the blank CSV</a>.</p></noscript>
+  <div id="notice" role="status" tabindex="-1" aria-atomic="true"></div>
+  <div class="desk" hidden>
+    <form id="entry" autocomplete="off" spellcheck="false">
+      <section aria-labelledby="entry-title">
+        <div class="head"><span class="micro">01</span><h2 id="entry-title" tabindex="-1">Identify the source</h2></div>
+        <p>Choose an example to fill in its source details, or enter your own. Keep personal and confidential information out of these notes.</p>
+        <div class="sources">
+          <label for="starter">Start with a public source <span>Optional</span></label>
+          <select id="starter">
+            <option value="">Choose a source…</option>
+            <option value="paper">Affect labeling · Archived preprint</option>
+            <option value="contrasts">Affect labeling · Revised evidence table</option>
+            <option value="audit">Affect labeling · Screening audit</option>
+            <option value="evidarium">Evidarium · Citation exports</option>
+            <option value="checks">DNAse · File checks</option>
+            <option value="viewer">Bindsight · Public validation notes</option>
+            <option value="samples">Gulf genomics · Work samples</option>
+          </select>
+        </div>
+        <div class="pair">
+          <label>Project<input name="project" required maxlength="200" dir="auto"></label>
+          <label>Version or date<input name="source_revision" required maxlength="200" dir="auto"></label>
+        </div>
+        <label>Public source URL<input name="source_url" required type="url" placeholder="https://" maxlength="2048" dir="ltr" spellcheck="false"></label>
+        <a id="visit" target="_blank" rel="noopener noreferrer" hidden></a>
+        <label>Page, table or file<input name="source_location" required maxlength="500" dir="auto"></label>
+      </section>
+      <section aria-labelledby="compare-title">
+        <div class="head"><span class="micro">02</span><h2 id="compare-title">Compare the evidence</h2></div>
+        <label>What claim are you checking?<textarea name="claim_or_question" required maxlength="3000" rows="2" dir="auto"></textarea></label>
+        <label>What do you expect to find?<textarea name="expected" required maxlength="3000" rows="2" dir="auto"></textarea></label>
+        <label>What did you observe?<textarea name="observed" required maxlength="3000" rows="3" dir="auto"></textarea></label>
+        <div class="pair">
+          <label>Check type<select name="check_type" required>
+            <option value="">Choose a check…</option>
+            <option value="source">Read the original source</option>
+            <option value="comparison">Compared records</option>
+            <option value="reproduction">Repeated a calculation</option>
+            <option value="integrity">Checked a file</option>
+            <option value="other">Other</option>
+          </select></label>
+          <label>Finding<select name="decision" required>
+            <option value="">Choose a finding…</option>
+            <option value="matches">Matches</option>
+            <option value="differs">Differs</option>
+            <option value="unverified">Unverified</option>
+          </select></label>
+        </div>
+        <label>What limits this check?<textarea name="limitations" required maxlength="3000" rows="2" dir="auto"></textarea></label>
+        <label>What should someone check next?<textarea name="next_step" required maxlength="3000" rows="2" dir="auto"></textarea></label>
+        <label>Reviewer role <span>Optional</span><input name="reviewer_or_role" maxlength="120" dir="auto"></label>
+        <div class="actions">
+          <button class="primary" type="submit" id="record">Add entry</button>
+          <button type="button" id="cancel" hidden>Cancel edit</button>
+        </div>
+        <p id="draft" role="status"></p>
+      </section>
+    </form>
+    <aside id="records" aria-labelledby="records-title" tabindex="-1">
+      <div class="head"><h2 id="records-title" tabindex="-1">Your entries</h2><button type="button" id="csv" disabled>Export CSV</button></div>
+      <p id="summary">Your first entry will appear here.</p>
+      <ol id="list"></ol>
+      <p class="fine">CSV contains completed entries only. Use a JSON backup to reopen the notebook. A notebook holds up to 1,000 entries or 4 MiB of records, whichever comes first.</p>
+      <a href="https://github.com/mikhaeelatefrizk/mikhaeelatefrizk/blob/main/RESEARCH.md" target="_blank" rel="noopener noreferrer">Researcher’s guide <span aria-hidden="true">↗</span></a>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
