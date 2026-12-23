@@ -10,19 +10,25 @@ For a newer analysis of uncertainty, open the [assumption sensitivity table](htt
 
 The [paper-by-paper audit](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/data/screening/match_audit.csv) puts the curated title, DOI and year beside the matching search record. Inspect the flags and the eight unmatched papers. A reconstructed link cannot establish the original screening decision.
 
+To isolate the effect of including Tabibnia, open the [paired omission table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/7948207a06b5612f10db167f2a80267f3932b72b/meta-analysis/tabibnia_omission_v1.csv). Compare `full_pi_hi` and `without_pi_hi` within each row. At `paired_r = 0.25` with `all_three` contrasts, the upper prediction limit moves from −0.0294 to +0.0175. This is the only row where the prediction interval changes from excluding zero to including it. The corresponding confidence intervals both exclude zero. This post hoc check cannot decide whether to include the study.
+
 ## Export references from a personal review
 
 Open Evidarium in [English](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en) or [العربية](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar). Save your decisions before choosing included references. Compare the downloaded count with the saved selection. RIS and BibTeX omit abstracts, private notes and screening reasons. Keep your full review backup separately so you can resume. See the [export guide](https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references) or [دليل التصدير](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar#export-references).
 
 ### Compare decisions without sharing a private review
 
-For two reviewers, start with separate sessions, identical references and the same question and criteria. Finish screening before exchanging the **peer file**. Share only with permission. A person with the same references can match the choices. Keep both full backups private. Record how you resolve each disagreement or uncertain result in the separate comparison report. Retain the original peer file to resume. These files are unencrypted. See [the five steps](https://evidarium.mikhaeelatef.chatgpt.site/guide#compare-reviewers) or [خطوات المقارنة](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar#compare-reviewers).
+For two reviewers, use **Prepare a file for a second reviewer** above the screening queue. Inspect the question, criteria and references before downloading a **reviewer starter**. It contains no votes. If you omit abstracts or links, both reviewers must start from this same file in separate empty tabs. Choose **Open reviewer starter** before saving on the device.
+
+Finish screening independently before exchanging the **peer file**. Share only with permission. A person with the same references can match the choices. Keep both full backups private. Record how you resolve each disagreement or uncertain result in the separate comparison report. Retain the original peer file to resume. These files are unencrypted. See [the comparison guide](https://evidarium.mikhaeelatef.chatgpt.site/guide#compare-reviewers) or [خطوات المقارنة](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar#compare-reviewers).
 
 ## Check a file transfer
 
 The [DNAse file page](https://dnase.vercel.app/files) can check ordinary files on your device. Calculate checksums before a transfer and save the JSON list separately. Leave filenames out if they contain identifying information. At the destination, compare the received files with the original list. A matching checksum supports byte integrity. You still need a trusted source for the original list and permission to share the files.
 
 For media you have permission to use, [MediaGrab 1.0.14](https://github.com/mikhaeelatefrizk/mediagrab/releases/tag/v1.0.14) records a checksum for each newly saved output. Older downloads have no baseline. Open **File checks** on the job card and copy the checksum before clearing history. **Check now** reads the output again, which can use data for cloud files. After a match, **Save check receipt** exports a JSON record of the checksum, byte count and UTC check time. Keep a private note tying the receipt to the file and its source. The receipt omits names and links and cannot prove authorship.
+
+To check a copy with its receipt, open [Large files](https://dnase.vercel.app/files). Choose just that file, then **Calculate checksums** and **Choose a list or receipt**. Select the MediaGrab JSON receipt. Both the byte count and SHA-256 must match, even if the copy was renamed. Anyone can write a receipt. Keep the original separately and verify its source.
 
 If a save stops midway, retry from the same job. MediaGrab checks earlier copies before creating missing files. If it asks you to check the folder, inspect the original destination first. The provider may have renamed the file. Choose **Cancel** if you find a copy or are unsure. Choose **File missing. Retry** only after confirming it is absent. A saved file without a checksum still needs manual review.
 
