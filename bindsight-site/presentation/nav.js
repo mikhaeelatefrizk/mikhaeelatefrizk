@@ -17,7 +17,7 @@
   if (page === 'bindsight' && location.hash) root.classList.add('mw-deep');
   const start = () => {
     const container = document.getElementById('mw-navigation');
-    if (!container || container.shadowRoot) return;
+    if (!container || container.shadowRoot || root.classList.contains('mw-basic')) return;
     const shadow = container.attachShadow({ mode:'open' });
     const portfolio = 'https://mikhaeelwahba.vercel.app/';
     const menu = document.createElement('dialog');
@@ -82,14 +82,24 @@
       requestAnimationFrame(()=>workspace(true));
     }
     if(isB){
-      addEventListener('hashchange', () => {
-        // The viewer scrolls to the top on every hash change. Restore the
-        // launching link after the cover reappears, without moving other visits.
-        if (location.hash || !fromCover) return;
+      addEventListener('hashchange', event => {
+        // A history traversal may leave the mobile index open on a page
+        // different from the one that launched it. Close it before focusing.
+        if (menu.open) menu.close();
         const link = fromCover;
-        fromCover = null;
+        if (!link) return;
+        const previous = new URL(event.oldURL).hash;
+        const next = new URL(event.newURL).hash;
+        // Keep the launching link across repeated Back and Forward trips.
+        // Never steal focus on unrelated, in-page fragment changes.
+        if (next && (previous || next !== link.hash)) return;
         requestAnimationFrame(() => {
-          if (location.hash || !link.isConnected || menu.open) return;
+          if (!link.isConnected || location.hash !== next || menu.open) return;
+          if (next) {
+            workspace(true);
+            return;
+          }
+          if (link.getClientRects().length === 0) return;
           link.focus({preventScroll:true});
           const rect = link.getBoundingClientRect();
           const bar = shadow.querySelector('.topbar')?.getBoundingClientRect();
