@@ -203,13 +203,19 @@ a svg {
     display: block;
     z-index: 10;
     top: 50%;
-    inset-inline-start: var(--folio-edge);
-    width: calc(var(--spine) - 2rem);
-    transform: translateY(-46%);
+    /* Keep the brand in the scrollable rail at large text sizes. The inline
+       gutters preserve the original link width and room for focus outlines. */
+    inset-inline-start: calc(var(--folio-edge) - 1rem);
+    width: var(--spine);
+    padding: .5rem 1rem;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100svh - 2rem);
+    overflow: auto;
+    transform: translateY(-50%);
   }
   .rail-brand {
-    position: absolute;
-    bottom: calc(100% + 1.8rem);
+    display: block;
+    margin-bottom: clamp(.3rem, 10vh - 2rem, 1.8rem);
     font: 500 1.5rem var(--serif);
     letter-spacing: -0.035em;
   }
@@ -258,14 +264,14 @@ a svg {
     color: var(--gold);
   }
   .spine > .back {
-    margin-top: 0.6rem;
+    margin-top: min(.6rem, 1vh);
   }
   .spine > .theme-switch {
     width: 100%;
     border-top: 1px solid var(--line);
     justify-content: start;
-    margin-top: 0.5rem;
-    padding-top: 0.9rem;
+    margin-top: min(.5rem, 1vh);
+    padding-top: min(.9rem, 2vh);
     font-size: 0.63rem;
     gap: 0.54rem;
   }
@@ -305,7 +311,7 @@ dialog {
 }
 .spine .rail-links a {
   font-size: 0.875rem;
-  min-height: 2.65rem;
+  min-height: clamp(44px, 6vh, 2.65rem);
 }
 .index-num {
   font-size: 0.7rem;
@@ -369,6 +375,19 @@ dialog {
 .topbar{z-index:80}
 .spine{z-index:30}
 .mobile-index nav a[aria-current], .rail-brand:hover {color:var(--gold)}
+/* Keep the active section distinct from keyboard focus and from the other
+   links when a system palette replaces all link colors with the same color. */
+.rail-links a[aria-current="location"] {
+  text-decoration: underline;
+  text-decoration-thickness: .06em;
+  text-underline-offset: .18em;
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .rail-links a[aria-current="location"] {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: max(2px, .09em);
+  }
+}
 :host(:dir(rtl)) :is(button,.micro,.back,.rail-links a){letter-spacing:0;font-size:.94rem;line-height:1.6}
 :host(:dir(rtl)) .index-page nav a{letter-spacing:0;font-size:clamp(1.45rem,5vw,2.25rem);line-height:1.6}
 :host(:dir(rtl)) .rail-brand{text-align:left}
