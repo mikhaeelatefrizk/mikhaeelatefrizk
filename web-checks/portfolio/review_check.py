@@ -98,8 +98,16 @@ def restore(page, raw):
     expect(page.locator("#restore")).to_be_enabled()
 
 
-def check_layout(page):
+def check_layout(page, *, text_size=None):
+    # Wait for the requested text size. A pending CSS transition can leave a
+    # 200% text test measuring the original layout even after fonts are ready.
     page.evaluate("document.fonts.ready")
+    if text_size is not None:
+        expect(page.locator("html")).to_have_css("font-size", text_size)
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        assert page.evaluate("""() => ({
+            width: innerWidth, height: innerHeight, font: getComputedStyle(document.documentElement).fontSize
+        })""") == {**page.viewport_size, "font": text_size}
     assert page.evaluate("""() => {
         const nodes = document.querySelectorAll('main, header, section, aside, summary, dd, button, select');
         return document.documentElement.scrollWidth <= innerWidth + 1 && [...nodes].every(el => {
@@ -400,17 +408,21 @@ def check_exchange(page):
     page.locator("#comparison-next").click()
     expect(groups).to_have_count(1)
     expect(groups).to_have_attribute("data-status", "onlyOther")
-    if page.viewport_size and page.viewport_size["width"] < 500:
+    small_screen = page.viewport_size and page.viewport_size["width"] < 500
+    if small_screen:
         previous = page.viewport_size
         page.set_viewport_size({"width": 320, "height": 568})
         page.locator("#comparison-filter").select_option("onlyOther")
         page.locator("html").evaluate("el => el.style.fontSize = '200%'")
-        check_layout(page)
+        expect(page.locator("#comparison-filter")).to_have_value("onlyOther")
+        check_layout(page, text_size="32px")
+        for selector in ("#starter", '[name="check_type"]', "#comparison-filter"):
+            expect(page.locator(selector)).to_have_css("white-space", "normal")
         page.locator("html").evaluate("el => el.style.removeProperty('font-size')")
         page.set_viewport_size(previous)
     page.locator("#comparison-filter").select_option("onlyHere")
     expect(groups).to_have_attribute("data-status", "onlyHere")
-    check_layout(page)
+    check_layout(page, text_size="16px" if small_screen else None)
     compare(page, share)
     expect(groups).to_have_attribute("data-status", "same")
     page.get_by_role("button", name="Update entry", exact=True).click()

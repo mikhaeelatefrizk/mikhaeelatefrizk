@@ -46,6 +46,8 @@ input, textarea, select {
   padding: .65rem .75rem; border: 1px solid var(--dim); border-radius: 0;
   color: var(--ink); background: var(--paper); margin-top: .35rem;
 }
+/* Long choices can widen a WebKit grid at large text sizes. */
+select { white-space: normal; }
 textarea { resize: vertical; min-height: 4.6rem; }
 .limited-field { min-width: 0; }
 .field-warning:not(:empty) {
@@ -77,7 +79,6 @@ textarea { resize: vertical; min-height: 4.6rem; }
 #comparison summary { cursor: pointer; padding-block: .7rem; }
 #comparison .comparison-help summary, .comparison-flag { color: var(--gold); font-weight: 600; }
 /* WebKit can otherwise extend the page past a narrow, enlarged viewport. */
-#comparison-filter { white-space: normal; }
 .comparison-tools label { min-width: 0; margin-top: .4rem; flex: 0 1 23rem; }
 .comparison-tools a { align-self: flex-end; }
 #comparison-page { margin: 1rem 0 .4rem; color: var(--dim); font-size: 1rem; }
