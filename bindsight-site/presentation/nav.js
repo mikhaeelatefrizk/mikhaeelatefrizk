@@ -24,6 +24,7 @@
     const style = document.createElement('link');
     style.rel = 'stylesheet'; style.href = '/folio/navigation.css';
     const isB = page === 'bindsight';
+    const linkIcon = '<svg class="mw-link-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>';
     const brand = isB ? 'Bindsight' : 'Evidarium';
     const arabic = () => !isB && root.lang === 'ar';
     const phrase = (en, ar) => arabic() ? ar : en;
@@ -82,6 +83,20 @@
       requestAnimationFrame(()=>workspace(true));
     }
     if(isB){
+      // Safari may render the decorative arrow as a blue emoji. Keep the
+      // anchor, its listeners and any visible link text intact.
+      const template = document.createElement('template');
+      template.innerHTML = linkIcon;
+      for(const link of document.querySelectorAll('a')){
+        const tail = link.lastChild;
+        if(!tail) continue;
+        if(tail.nodeType===Node.TEXT_NODE && tail.data.endsWith(' ↗')){
+          tail.deleteData(tail.length-1, 1);
+          link.append(template.content.cloneNode(true));
+        }else if(tail.nodeType===Node.ELEMENT_NODE && tail.matches('span[aria-hidden="true"], b[aria-hidden="true"]') && tail.textContent==='↗'){
+          tail.replaceChildren(template.content.cloneNode(true));
+        }
+      }
       addEventListener('hashchange', event => {
         // A history traversal may leave the mobile index open on a page
         // different from the one that launched it. Close it before focusing.
@@ -139,7 +154,7 @@
       const nav='<nav class="rail-links" aria-label="'+phrase('Project sections','أقسام المشروع')+'">'+links+'</nav>';
       const themeSwitch='<button class="theme-switch" type="button" aria-label="Switch to dark theme"> <svg width="19" height="19" viewBox="0 0 24 24" class="sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="12" cy="12" r="4.15"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg> <svg width="19" height="19" viewBox="0 0 24 24" class="moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M21 14A9.5 9.5 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg><span>Light</span></button>';
       const home='<a class="back" data-return href="'+portfolio+'#projects"><span aria-hidden="true">'+phrase('←','→')+'</span>'+phrase('All projects','كل المشاريع')+'</a>';
-      const account=isB?'<a class="account-link" target="_blank" rel="noopener noreferrer" aria-label="Account &amp; feedback (optional, opens Evidarium in a new tab)"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="var(--gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>Account &amp; feedback</a>':'';
+      const account=isB?'<a class="account-link" target="_blank" rel="noopener noreferrer" aria-label="Account &amp; feedback (optional, opens Evidarium in a new tab)">' + linkIcon.replace('currentColor','var(--gold)') + 'Account &amp; feedback</a>':'';
       const byline='<a data-return class="mobile-brand" lang="en" dir="ltr">Mikhaeel Wahba<span>.</span></a>';
       const panel=document.createElement('div');
       panel.innerHTML='<aside class="spine"><a data-return class="rail-brand" lang="en" dir="ltr">Mikhaeel Wahba<span>Cairo, Egypt</span></a>'+nav+home+account+themeSwitch+'</aside>'+

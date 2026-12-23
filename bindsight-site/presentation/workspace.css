@@ -8,6 +8,7 @@
 .mw-frame :is(.mark,.edition,.environment i){display:none}
 .mw-frame .header-end{font:500 .94rem var(--sans);color:var(--dim);gap:1.75rem}
 .mw-frame .header-end .source-link{font-size:.94rem;color:var(--gold);min-height:44px;display:inline-flex;align-items:center}
+.mw-frame a svg.mw-link-icon{vertical-align:-.13em;flex-shrink:0}
 .mw-frame .header-end .source-link:hover{text-decoration:underline;text-underline-offset:.24em}
 .mw-frame .environment{letter-spacing:.12em;font-size:.66rem;text-transform:uppercase;color:var(--dim)}
 .mw-frame main{padding-block-start:clamp(2.35rem,6vh,5rem)}
@@ -95,7 +96,7 @@
 /* Leave room below the cover for the floating Safari toolbar. */
 @supports (-webkit-touch-callout: none){
   @media(max-width:44rem) and (orientation:portrait){
-    .mw-frame .mw-plate[data-edition="bindsight"]{margin-block-end:clamp(0px,100lvh - 100svh,8rem)}
+    .mw-frame .mw-plate[data-edition="bindsight"]{margin-block-end:clamp(96px,100lvh - 100svh,128px)}
   }
 }
 @media(max-width:22rem){
