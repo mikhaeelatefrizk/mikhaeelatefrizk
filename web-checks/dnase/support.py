@@ -6,6 +6,30 @@ from playwright.sync_api import expect
 
 DNASE = "https://dnase.vercel.app"
 PORTFOLIO = "https://mikhaeelwahba.vercel.app"
+FILMS = {
+    f"{PORTFOLIO}/films/{name}.mp4"
+    for name in (
+        "affect-labeling-review",
+        "bindsight",
+        "dnase",
+        "evidarium",
+        "gulf-genomics-portfolio",
+        "mikhaeelatefrizk",
+    )
+}
+
+
+def check_films_idle(page):
+    # Check both the HTML media state and the browser's resource timings.
+    assert page.locator("video").evaluate_all("""(videos, urls) => {
+        const expected = new Set(urls);
+        return videos.every(video =>
+            expected.delete(video.src) && video.preload === 'none' && video.paused &&
+            video.readyState === HTMLMediaElement.HAVE_NOTHING &&
+            performance.getEntriesByName(video.src, 'resource').every(entry =>
+                !entry.transferSize && !entry.encodedBodySize && !entry.decodedBodySize)
+        ) && expected.size === 0;
+    }""", sorted(FILMS)), "Expected six unplayed films with no data transferred"
 
 
 def button(page, name):

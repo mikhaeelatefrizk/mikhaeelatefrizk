@@ -5,9 +5,9 @@ from collections import Counter
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
-from support import DNASE, PORTFOLIO
+from support import DNASE, FILMS, PORTFOLIO
 
 SIZES = {"chromium": (1366, 864), "firefox": (820, 1180), "webkit": (390, 844)}
 SHARED = {"/theme.js", "/portfolio.css", "/fonts/hanken.woff2", "/fonts/newsreader.woff2"}
@@ -38,17 +38,7 @@ ASSETS = {
         "/mark.png",
         "/mark.svg",
         "/study.png",
-        *(
-            f"/films/{name}.jpg"
-            for name in (
-                "affect-labeling-review",
-                "bindsight",
-                "dnase",
-                "evidarium",
-                "gulf-genomics-portfolio",
-                "mikhaeelatefrizk",
-            )
-        ),
+        *(urlsplit(url).path.removesuffix(".mp4") + ".jpg" for url in FILMS),
     },
 }
 
@@ -63,18 +53,33 @@ PORTFOLIO_BLOB = re.compile(
 
 def portfolio_image(response, engine):
     # In-memory responses can reach the response event without a routed
-    # network request. Check the actual content type even for "other".
+    # network request. Check both the resource type and image content type.
     req = response.request
     return (
         engine == "webkit"
         and req.method == "GET"
-        and req.resource_type in {"image", "other"}
+        and req.resource_type == "image"
         and req.redirected_from is None
         and PORTFOLIO_BLOB.fullmatch(req.url) is not None
         and response.status == 200
         and response.headers.get("content-type", "").split(";")[0].strip().lower()
         in {"image/png", "image/svg+xml"}
     )
+
+
+def resource_label(address):
+    """Report only fixed public paths or a bounded category, never a query or client input."""
+    url = urlsplit(address)
+    origin = f"{url.scheme}://{url.netloc}"
+    if origin not in ASSETS:
+        return "local blob" if url.scheme == "blob" else "external"
+    if url.path in ASSETS[origin] or origin + url.path in FILMS | EXAMPLES or url.path in {
+        "/", "/guide", "/guide.html"
+    }:
+        return url.netloc + url.path
+    suffix = url.path.rsplit(".", 1)[-1].lower() if "." in url.path else ""
+    known = {"html", "js", "css", "woff2", "jpg", "png", "svg", "webp", "mp4", "webm", "ico", "json"}
+    return url.netloc + (f"/*.{suffix}" if suffix in known else "/*")
 
 
 def allowed_read(request):
@@ -142,6 +147,24 @@ def page(browser):
             local_failures.add(req)
             route.fulfill(status=503, body="", content_type="text/plain")
         elif allowed_read(req):
+            if req.resource_type == "document" and req.url.startswith(PORTFOLIO + "/"):
+                # Native WebKit media loads can bypass request routing even
+                # with preload=none. Add a separate restrictive media policy
+                # to the live document, preserving its markup and own CSP.
+                try:
+                    response = route.fetch(max_redirects=0)
+                    if response.status != 200:
+                        errors.append(f"HTTP {response.status} on portfolio document")
+                        route.abort()
+                        return
+                    headers = response.headers
+                    csp = headers.get("content-security-policy", "")
+                    headers["content-security-policy"] = (csp + ", " if csp else "") + "media-src 'none'"
+                    route.fulfill(response=response, headers=headers)
+                except Error:
+                    errors.append("Portfolio document transport failed")
+                    route.abort()
+                return
             # A page-level host replacement bypasses this branch. Each live
             # entry must attempt both requests exactly once in its own tab.
             if req.url == DNASE + "/app.js":
@@ -149,10 +172,7 @@ def page(browser):
                     expected[req.frame.page, url] += 1
             route.continue_()
         else:
-            path = urlsplit(req.url).path if urlsplit(req.url).netloc in {
-                urlsplit(DNASE).netloc, urlsplit(PORTFOLIO).netloc
-            } else "external"
-            errors.append(f"Unexpected {req.method} {req.resource_type} request ({path})")
+            errors.append(f"Unexpected {req.method} {req.resource_type} request ({resource_label(req.url)})")
             route.abort()
 
     def block_socket(socket):
@@ -169,19 +189,19 @@ def page(browser):
             allowed = portfolio_image(response, engine)
         else:
             allowed = allowed_read(req)
-        if not allowed:
-            # Never log arbitrary URL contents, blob IDs or query strings.
-            origin = f"{url.scheme}://{url.netloc}"
-            path = url.path if url.path in ASSETS.get(origin, ()) else url.scheme
+        if not allowed or response.status == 0:
             source = "redirected" if req.redirected_from else "direct"
-            errors.append(f"Unexpected {source} {req.resource_type} response ({path}, {response.status})")
+            errors.append(
+                f"Unexpected {source} {req.method} {req.resource_type} response "
+                f"({resource_label(req.url)}, {response.status}, headers={len(response.headers)})"
+            )
         elif response.status >= 400:
-            errors.append(f"HTTP {response.status} on {url.path}")
+            errors.append(f"HTTP {response.status} on {resource_label(req.url)}")
 
     def check_failure(req):
         # A connection failure can have no HTTP response or page exception.
         if req.resource_type in {"document", "script", "stylesheet", "font"} and allowed_read(req):
-            errors.append(f"Failed {req.resource_type} request ({urlsplit(req.url).path})")
+            errors.append(f"Failed {req.resource_type} request ({resource_label(req.url)})")
 
     context.route("**/*", guard)
     context.on("response", check_response)
@@ -203,4 +223,5 @@ def page(browser):
             )
         if local_failures:
             errors.append(f"Unconfirmed local 503 responses ({len(local_failures)})")
-        assert not errors, errors
+        if errors:
+            pytest.fail(f"{len(errors)} browser errors: {Counter(errors).most_common(8)}")

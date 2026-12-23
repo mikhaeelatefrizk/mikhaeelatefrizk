@@ -6,7 +6,18 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from support import DNASE, PORTFOLIO, button, check_layout, check_outage, check_theme, link, navigation, visit
+from support import (
+    DNASE,
+    PORTFOLIO,
+    button,
+    check_films_idle,
+    check_layout,
+    check_outage,
+    check_theme,
+    link,
+    navigation,
+    visit,
+)
 
 
 def test_example_outage_guest_entry_and_disclosures(page):
@@ -49,6 +60,7 @@ def test_example_outage_portfolio_round_trip(page, theme, changed):
     # Wait for the portfolio's initial anchor scroll and web fonts before tapping.
     expect(page.locator("html")).not_to_have_class(re.compile(r"\barriving\b"))
     page.evaluate("() => document.fonts.ready.then(() => true)")
+    check_films_idle(page)
     projects = page.locator("#projects")
     open_tool = link(projects.locator(".pj-destinations"), "Open workbench in DNAse")
     expect(open_tool).to_have_attribute("href", f"{DNASE}/?theme={theme}")
@@ -72,6 +84,7 @@ def test_example_outage_portfolio_round_trip(page, theme, changed):
     assert page.evaluate("() => localStorage.getItem('mr-theme')") == changed
     expect(projects.get_by_role("heading", name="Projects", exact=True)).to_be_in_viewport()
     check_layout(page)
+    check_films_idle(page)
 
 
 @pytest.mark.parametrize(
