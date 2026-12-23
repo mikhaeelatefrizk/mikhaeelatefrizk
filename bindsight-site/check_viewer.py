@@ -400,6 +400,35 @@ def check_cover_spacing(page):
                 kicker = page.locator(".folio-kicker").bounding_box()
                 assert label["x"] >= 0 and label["x"] + label["width"] <= art["x"], label
                 assert label["y"] + label["height"] < kicker["y"], (zoom, blocked, label, kicker)
+
+            # The cover clips overflow. Document width alone can miss the
+            # final letters of the title, especially just above 30rem.
+            title = page.locator(".folio-title span")
+            expect(title).to_have_text("Bindsight")
+            for zoom in (100, 200):
+                page.evaluate("z => document.documentElement.style.fontSize = z + '%'", zoom)
+                expect(page.locator("html")).to_have_css("font-size", f"{zoom * 16 // 100}px")
+                for width in (320, 480, 481, 488, 520, 703, 704, 1024, 1281, 1366, 1920):
+                    page.set_viewport_size({"width": width, "height": 768})
+                    page.evaluate("document.fonts.ready")
+                    metrics = title.evaluate("""async el => {
+                        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                        const col = el.closest('.folio-copy').getBoundingClientRect();
+                        const range = document.createRange();
+                        range.selectNodeContents(el);
+                        const lines = [...range.getClientRects()];
+                        const size = parseFloat(getComputedStyle(el).fontSize);
+                        // The serif is deliberately optically aligned to the left.
+                        return {lines: lines.length, size, start: el.parentElement.getBoundingClientRect().left,
+                            end: Math.min(innerWidth, col.right), left: lines[0]?.left, right: lines[0]?.right,
+                            collision: (() => {
+                                const art = document.querySelector('.folio-art').getBoundingClientRect();
+                                return col.top < art.bottom && col.bottom > art.top && col.right > art.left + 1;
+                            })()};
+                    }""")
+                    assert (not metrics["collision"] and metrics["lines"] == 1 and metrics["size"] >= 40
+                            and metrics["left"] >= max(0, metrics["start"]) - 1
+                            and metrics["right"] <= metrics["end"] + 1), (width, zoom, blocked, metrics)
         finally:
             if blocked:
                 page.unroute(fonts)
