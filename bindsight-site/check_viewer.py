@@ -398,6 +398,59 @@ def check_reflow(page):
         raise AssertionError(f"320px menu clipped at 200% text: {bad}")
 
 
+def check_section_contrast(page):
+    """The location marker must survive palette changes, zoom and Back."""
+    def marker(container, section, high_contrast):
+        active(page, section)
+        link = container.locator(f'nav a[href="#{section}"]')
+        expect(link).to_be_visible()
+        expect(link).to_have_css("text-decoration-line", "underline")
+        if high_contrast:
+            thickness = link.evaluate("a => parseFloat(getComputedStyle(a).textDecorationThickness)")
+            assert thickness >= 2, f"High-contrast marker is too thin: {thickness}"
+        other = container.locator("nav a:not([aria-current])")
+        expect(other).to_have_count(3)
+        for item in other.all():
+            expect(item).to_have_css("text-decoration-line", "none")
+
+    for colors, contrast in (("none", "no-preference"), ("active", "no-preference"), ("none", "more")):
+        page.emulate_media(forced_colors=colors, contrast=contrast)
+        page.set_viewport_size({"width": 390, "height": 844})
+        url = ORIGIN + f"/?theme=light&colors={colors}&contrast={contrast}"
+        page.goto(url)
+        assert page.evaluate("matchMedia('(forced-colors: active)').matches") == (colors == "active")
+        assert page.evaluate("matchMedia('(prefers-contrast: more)').matches") == (contrast == "more")
+        high = colors == "active" or contrast == "more"
+        page.add_style_tag(content="html {font-size:200% !important}")
+        expect(page.locator("html")).to_have_css("font-size", "32px")
+        page.evaluate("document.fonts.ready")
+        cover = page.locator(".folio-evidence")
+        cover.press("Enter")
+        expect(page.locator("#main")).to_be_focused()
+        page.locator(".topbar .theme-switch").click()
+        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+        page.locator("#open").press("Enter")
+        marker(page.locator(".mobile-index"), "evidence", high)
+        page.go_back()
+        expect(page).to_have_url(url)
+        expect(page.locator("html")).to_have_attribute("data-theme", "light")
+        expect(page.locator(".mobile-index")).to_be_hidden()
+        expect(cover).to_be_focused()
+        expect(cover).to_be_in_viewport(ratio=0.99)
+
+        page.set_viewport_size({"width": 1280, "height": 720})
+        rail = page.locator(".spine")
+        marker(rail, "structures", high)
+        # The brand used to sit above the viewport. Check the opposite end
+        # too, so a layout fix cannot move the theme control off the bottom.
+        for control in rail.locator("a, button").all():
+            expect(control).to_be_in_viewport(ratio=0.99)
+        page.go_forward()
+        expect(page.locator("#main")).to_be_focused()
+        marker(rail, "evidence", high)
+    page.emulate_media(forced_colors="none", contrast="no-preference")
+
+
 def run(folder):
     assets = {"/folio/" + name: (mime, (folder / name).read_bytes()) for name, mime in ASSETS.items()}
     loaded, errors = set(), []
@@ -434,7 +487,7 @@ def run(folder):
             for check in (
                 check_menu, check_responsive_focus, check_interrupted_navigation,
                 check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
-                check_retry_focus, check_reflow,
+                check_retry_focus, check_reflow, check_section_contrast,
             ):
                 check(page)
                 print(f"{check.__name__} passed")
