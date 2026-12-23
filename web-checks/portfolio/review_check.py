@@ -16,16 +16,27 @@ COLUMNS = (Path(__file__).resolve().parents[2] / "review-record.csv").read_text(
 GITHUB = "https://github.com/mikhaeelatefrizk/"
 ORIGINAL_REVISION = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819"
 OMISSION_REVISION = "7948207a06b5612f10db167f2a80267f3932b72b"
+WEIGHT_REVISION = "04c332f5fda547db6b2cae3ee59f0e705483e7fd"
 SENSITIVITY_REVISION = "99d865ec46366e5e2c6ab43524fd110e329c64d2"
 SOURCES = {
     "paper": "https://doi.org/10.5281/zenodo.22306449",
     "contrasts": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/contrast_sources.csv",
     "audit": GITHUB + "affect-labeling-review/blob/{revision}/data/screening/match_audit.csv",
     "sensitivity": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/assumption_sensitivity.csv",
+    "omission": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/tabibnia_omission_v1.csv",
+    "weights": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/study_weights_v1.csv",
     "evidarium": "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references",
     "checks": "https://dnase.vercel.app/files",
     "viewer": GITHUB + "bindsight/blob/{revision}/docs/validation-status.md",
     "samples": GITHUB + "gulf-genomics-portfolio/tree/{revision}",
+}
+QUESTIONS = {
+    "sensitivity": (SENSITIVITY_REVISION, "Assumption checks",
+                    "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison."),
+    "omission": (OMISSION_REVISION, "Paired omissions",
+                 "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?"),
+    "weights": (WEIGHT_REVISION, "Study weights",
+                "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"),
 }
 
 # Escaped spreadsheet cells are specified independently of the site's implementation.
@@ -48,12 +59,15 @@ PRIVATE_NOTE = 'draft-only-b80c72, "مراجعة"\n' + "x" * 180
 
 
 @contextmanager
-def confirm_once(page, prompt):
+def confirm_once(page, prompt, *, accept=True):
     confirmations = []
 
     def answer(dialog):
         confirmations.append((dialog.type, dialog.message))
-        dialog.accept()
+        if accept:
+            dialog.accept()
+        else:
+            dialog.dismiss()
 
     page.on("dialog", answer)
     try:
@@ -104,9 +118,11 @@ def check_guide(target, revision):
         versions = set(re.findall(re.escape(GITHUB + project) + r"/(?:blob|tree)/([\w.-]+)", guide))
         expected = {revision}
         if project == "affect-labeling-review":
-            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION}
-            table = f"{GITHUB}{project}/blob/{OMISSION_REVISION}/meta-analysis/tabibnia_omission_v1.csv"
-            assert f"]({table})" in guide, "Missing or stale paired omission table"
+            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION, WEIGHT_REVISION}
+            for key, (pin, label, _) in QUESTIONS.items():
+                table = SOURCES[key].format(revision=pin)
+                assert f"]({table})" in guide, f"Missing or stale {label} table"
+                assert f"**Affect labeling · {label}**" in guide
         assert versions == expected, f"Unexpected guide revisions for {project}: {versions}"
 
 
@@ -128,8 +144,8 @@ def check_sources(page):
             assert len(set(revision)) > 1, "Replace the placeholder revision before publishing"
             if key in ("contrasts", "audit"):
                 assert revision == ORIGINAL_REVISION
-            if key == "sensitivity":
-                assert revision == SENSITIVITY_REVISION
+            if key in QUESTIONS:
+                assert revision == QUESTIONS[key][0]
                 expect(page.locator("[name=claim_or_question]")).to_have_value("")
                 expect(page.locator("[name=observed]")).to_have_value(PRIVATE_NOTE)
         elif key == "paper":
@@ -417,29 +433,90 @@ def check_exchange(page):
     expect(page.locator("#draft")).to_be_empty()
 
 
-def check_assumption_starter(page):
+def check_table_starters(page):
     before = download(page, "Save backup", ".json")
     saved = json.loads(before)
     assert saved["rows"] and saved["draft"] == dict.fromkeys(ENTRY, "")
     starter = page.locator("#starter")
     claim = page.locator("[name=claim_or_question]")
-    starter.select_option("sensitivity")
-    target = SOURCES["sensitivity"].format(revision=SENSITIVITY_REVISION)
-    expect(page.locator("#visit")).to_have_attribute("href", target)
-    prompt = claim.input_value()
-    assert "16 prediction intervals include zero?" in prompt and "pi_lo" in prompt and "pi_hi" in prompt
-    draft = dict(saved["draft"], project="Affect labeling", source_url=target,
-                 source_revision=SENSITIVITY_REVISION, source_location="meta-analysis/assumption_sensitivity.csv",
-                 claim_or_question=prompt)
-    assert json.loads(download(page, "Save backup", ".json")) == dict(saved, draft=draft)
-    # A suggestion can be replaced with confirmation. A user's question stays.
-    with confirm_once(page, "Replace the project, URL, revision, location and suggested question"):
+    observed = page.locator("[name=observed]")
+    replace = "Replace the project, URL, revision, location and suggested question"
+    for i, (key, (revision, label, prompt)) in enumerate(QUESTIONS.items()):
+        expect(starter.locator(f"option[value={key}]")).to_have_text("Affect labeling · " + label)
+        if i:
+            with confirm_once(page, replace):
+                starter.select_option(key)
+        else:
+            starter.select_option(key)
+        target = SOURCES[key].format(revision=revision)
+        expect(page.locator("#visit")).to_have_attribute("href", target)
+        expect(claim).to_have_value(prompt)
+        draft = dict(saved["draft"], project="Affect labeling", source_url=target,
+                     source_revision=revision, source_location=target.split(revision + "/")[1],
+                     claim_or_question=prompt)
+        latest = download(page, "Save backup", ".json")
+        assert json.loads(latest) == dict(saved, draft=draft)
+
+    # Cancelling preserves the entire draft. A change of table must never
+    # attribute the generated question to a different source, even after notes.
+    with confirm_once(page, replace, accept=False):
+        starter.select_option("omission")
+    assert download(page, "Save backup", ".json") == latest
+    expect(starter).to_have_value("")
+    observed.fill(PRIVATE_NOTE)
+    with confirm_once(page, replace):
+        starter.select_option("omission")
+    expect(claim).to_have_value("")
+    expect(observed).to_have_value(PRIVATE_NOTE)
+    expect(page.locator("#notice")).to_contain_text("Check your existing notes")
+    observed.fill("")
+    with confirm_once(page, "Replace the project"):
+        starter.select_option("weights")
+    expect(claim).to_have_value(QUESTIONS["weights"][2])
+    page.locator("[name=source_revision]").fill("A different revision")
+    expect(claim).to_have_value("")
+    with confirm_once(page, "Replace the project"):
+        starter.select_option("omission")
+    with confirm_once(page, replace):
         starter.select_option("audit")
     expect(claim).to_have_value("")
+
+    # Typed, restored and recorded questions belong to the reviewer.
     claim.fill("My own question")
     with confirm_once(page, "Replace the project"):
-        starter.select_option("sensitivity")
+        starter.select_option("weights")
     expect(claim).to_have_value("My own question")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, latest)
+    with confirm_once(page, "Replace the project"):
+        starter.select_option("omission")
+    expect(claim).to_have_value(QUESTIONS["weights"][2])
+    expect(page.locator("#notice")).to_contain_text("Check your existing notes")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, before)
+    page.locator("#list summary").click()
+    page.get_by_role("button", name="Edit", exact=True).click()
+    with confirm_once(page, "Replace the project"):
+        starter.select_option("weights")
+    expect(claim).to_have_value(saved["rows"][0]["claim_or_question"])
+    assert json.loads(download(page, "Share copy", "-entries.json")) == saved
+    with confirm_once(page, "Discard these edits"):
+        page.locator("#cancel").click()
+
+    # Record one new answer. Nothing from it should leak into a future draft.
+    starter.select_option("omission")
+    for field in ("expected", "observed", "limitations", "next_step"):
+        page.locator(f"[name={field}]").fill("Only this table · " + field)
+    page.locator("[name=check_type]").select_option("comparison")
+    page.locator("[name=decision]").select_option("unverified")
+    page.locator("#record").click()
+    recorded = json.loads(download(page, "Save backup", ".json"))
+    assert recorded["rows"][:-1] == saved["rows"]
+    assert recorded["rows"][-1]["claim_or_question"] == QUESTIONS["omission"][2]
+    assert recorded["draft"] == saved["draft"]
+    starter.select_option("weights")
+    assert json.loads(download(page, "Save backup", ".json")) == dict(recorded, draft=draft)
+    assert json.loads(download(page, "Share copy", "-entries.json")) == recorded
     with confirm_once(page, "Replace the entries"):
         restore(page, before)
     expect(page.locator("#draft")).to_be_empty()
@@ -480,7 +557,7 @@ def check_review(page: Page, url: str) -> None:
     try:
         check_notes(page)
         check_exchange(page)
-        check_assumption_starter(page)
+        check_table_starters(page)
         expect(page).to_have_url(url + "review.html")
         assert page.context.pages == pages
         assert page.evaluate("""() => [localStorage, sessionStorage].every(storage =>

@@ -10,7 +10,20 @@ For a newer analysis of uncertainty, open the [assumption sensitivity table](htt
 
 The [paper-by-paper audit](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/data/screening/match_audit.csv) puts the curated title, DOI and year beside the matching search record. Inspect the flags and the eight unmatched papers. A reconstructed link cannot establish the original screening decision.
 
-To isolate the effect of including Tabibnia, open the [paired omission table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/7948207a06b5612f10db167f2a80267f3932b72b/meta-analysis/tabibnia_omission_v1.csv). Compare `full_pi_hi` and `without_pi_hi` within each row. At `paired_r = 0.25` with `all_three` contrasts, the upper prediction limit moves from −0.0294 to +0.0175. This is the only row where the prediction interval changes from excluding zero to including it. The corresponding confidence intervals both exclude zero. This post hoc check cannot decide whether to include the study.
+### Check how the results change
+
+In the [review notebook](https://mikhaeelwahba.vercel.app/review.html), start with a blank draft and choose one of the tables below. Write down what you expect before checking. The notebook supplies a question and the exact revision. If you change sources, check that any text you keep still applies.
+
+For **Affect labeling · Paired omissions**, open the [paired omission table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/7948207a06b5612f10db167f2a80267f3932b72b/meta-analysis/tabibnia_omission_v1.csv). For each row, compare the prediction interval from `full_pi_lo` to `full_pi_hi` with the one from `without_pi_lo` to `without_pi_hi`. Record the `paired_r` and `kircanski_contrast` for any change in whether the interval includes zero. This post hoc check cannot decide whether to include Tabibnia.
+
+<details>
+<summary>Compare your answer with the worked example</summary>
+
+At `paired_r = 0.25` with `all_three` contrasts, the upper prediction limit moves from −0.0294 to +0.0175. This is the only row where the prediction interval changes from excluding zero to including it. The corresponding confidence intervals both exclude zero.
+
+</details>
+
+For **Affect labeling · Study weights**, open the [study weights table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/04c332f5fda547db6b2cae3ee59f0e705483e7fd/meta-analysis/study_weights_v1.csv). Group rows by `fit`. Within each group, compare `weight_percent` by `study_id` and add the signed values of `g_contribution`. Record the fit and your rounding precision. The same study may appear in more than one fit. A larger weight does not establish better study quality.
 
 ## Export references from a personal review
 

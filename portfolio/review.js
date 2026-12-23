@@ -19,7 +19,13 @@
   const github = "https://github.com/mikhaeelatefrizk/";
   const revised = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819";
   const sensitivityRevision = "99d865ec46366e5e2c6ab43524fd110e329c64d2";
-  const sensitivityQuestion = "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison.";
+  const omissionRevision = "7948207a06b5612f10db167f2a80267f3932b72b";
+  const weightRevision = "04c332f5fda547db6b2cae3ee59f0e705483e7fd";
+  const questions = {
+    sensitivity: "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison.",
+    omission: "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?",
+    weights: "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"
+  };
   const samples = "647575b085c76c0511f7fa3e4c34eb284f9c28da";
   const validation = "0b5595b4de37eb49411f63ac18f92166e4ecd208";
   // A tab can span multiple days. Only a newly selected live source gets today's date.
@@ -29,6 +35,8 @@
     contrasts: ["Affect labeling", github + "affect-labeling-review/blob/" + revised + "/meta-analysis/contrast_sources.csv", revised, "meta-analysis/contrast_sources.csv"],
     audit: ["Affect labeling", github + "affect-labeling-review/blob/" + revised + "/data/screening/match_audit.csv", revised, "data/screening/match_audit.csv"],
     sensitivity: ["Affect labeling", github + "affect-labeling-review/blob/" + sensitivityRevision + "/meta-analysis/assumption_sensitivity.csv", sensitivityRevision, "meta-analysis/assumption_sensitivity.csv"],
+    omission: ["Affect labeling", github + "affect-labeling-review/blob/" + omissionRevision + "/meta-analysis/tabibnia_omission_v1.csv", omissionRevision, "meta-analysis/tabibnia_omission_v1.csv"],
+    weights: ["Affect labeling", github + "affect-labeling-review/blob/" + weightRevision + "/meta-analysis/study_weights_v1.csv", weightRevision, "meta-analysis/study_weights_v1.csv"],
     evidarium: ["Evidarium", "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references", today, "Export references from a personal review"],
     checks: ["DNAse", "https://dnase.vercel.app/files", today, "Large files"],
     viewer: ["Bindsight", github + "bindsight/blob/" + validation + "/docs/validation-status.md", validation, "docs/validation-status.md"],
@@ -135,25 +143,37 @@
     update();
   }
   form.addEventListener("input", event => {
-    if (!event.target.name) return;
-    suggestedQuestion = false;
+    const key = event.target.name;
+    if (!key) return;
+    // A note doesn't turn the suggested question into a reviewer-written one.
+    // Once typed, restored or opened for editing, the question is theirs.
+    if (key === "claim_or_question") suggestedQuestion = false;
+    const removed = suggestedQuestion && sourceFields.includes(key);
+    if (removed) {
+      input("claim_or_question").value = "";
+      suggestedQuestion = false;
+    }
     validateLength(event.target);
     if (event.target === input("source_url")) refreshLink();
     changed();
+    if (removed) announce("Source changed. The suggested question was removed. Your own notes remain.", false);
   });
   el("starter").onchange = event => {
-    const source = sources[event.target.value];
+    const key = event.target.value;
+    const source = sources[key];
     event.target.value = "";
     if (!source) return;
+    const keepNotes = names.some(k => !sourceFields.includes(k) &&
+      !(k === "claim_or_question" && suggestedQuestion) && input(k).value);
     const replace = suggestedQuestion
       ? "Replace the project, URL, revision, location and suggested question?"
-      : "Replace the project, URL, revision and location? Your other notes will stay.";
-    if (sourceFields.some(k => input(k).value) && !confirm(replace)) return;
-    // Only a fresh draft gets a prompt. Typed or restored notes belong to the reviewer.
+      : "Replace the project, URL, revision and location?";
+    const warning = keepNotes ? " Your own text will stay. Check that it fits the new source." : "";
+    if (sourceFields.some(k => input(k).value) && !confirm(replace + warning)) return;
     if (suggestedQuestion) input("claim_or_question").value = "";
-    suggestedQuestion = source === sources.sensitivity && editing === null &&
-      !names.some(k => !sourceFields.includes(k) && input(k).value);
-    if (suggestedQuestion) input("claim_or_question").value = sensitivityQuestion;
+    suggestedQuestion = !!questions[key] && editing === null && !keepNotes;
+    if (suggestedQuestion) input("claim_or_question").value = questions[key];
+    validateLength(input("claim_or_question"));
     sourceFields.forEach((key, index) => {
       const value = source[index];
       input(key).value = typeof value === "function" ? value() : value;
@@ -161,6 +181,7 @@
     });
     refreshLink();
     changed();
+    if (keepNotes) announce("Check your existing notes and question against the selected source before recording.", false);
     input("source_location").focus();
   };
   const state = () => ({format, rows, editing, draft: readDraft()});
