@@ -33,13 +33,15 @@
       <p>Could someone else find the same result? Record the claim, the exact source and what you found.</p>
     </div>
     <div class="files">
-      <p>Your notes stay in this tab. Save a backup before you leave. It includes your draft, up to 5 MiB for the whole file.</p>
+      <p id="verify-note">Your notes stay in this tab. Save a backup including your draft (up to 5 MiB). Verify it against this tab before closing. Verification never replaces your notes.</p>
       <div class="actions">
         <button id="backup" type="button" class="primary" disabled>Save backup</button>
+        <button id="verify" type="button" aria-describedby="verify-note" disabled>Verify backup</button>
         <button id="restore" type="button" disabled>Open backup</button>
         <button id="compare" type="button" aria-describedby="compare-note" disabled>Compare backup</button>
         <button id="question" type="button" aria-describedby="compare-note" disabled>Open question</button>
         <input type="file" accept=".json,application/json" id="question-file" hidden>
+        <input type="file" accept=".json,application/json" id="verify-file" hidden>
         <input type="file" accept=".json,application/json" id="file" hidden>
         <input type="file" accept=".json,application/json" id="compare-file" hidden>
       </div>

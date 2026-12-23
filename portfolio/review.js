@@ -26,7 +26,7 @@
     omission: "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?",
     weights: "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"
   };
-  const samples = "647575b085c76c0511f7fa3e4c34eb284f9c28da";
+  const samples = "9fc369148adb2ce99df6c3564249f5b4896e6010";
   const validation = "0b5595b4de37eb49411f63ac18f92166e4ecd208";
   // A tab can span multiple days. Only a newly selected live source gets today's date.
   const today = () => new Date().toISOString().slice(0, 10);
@@ -132,6 +132,7 @@
   function update() {
     const draft = editing !== null || names.some(k => input(k).value !== "");
     el("backup").disabled = !(draft || rows.length);
+    el("verify").disabled = loading || el("backup").disabled;
     el("share").disabled = el("csv").disabled = !rows.length;
     const reminder = !hasChanges ? "" : "Save a backup before leaving.";
     el("draft").textContent = (draft ? "CSV and Share copy exclude this draft. " : "") + reminder;
@@ -214,6 +215,37 @@
       return Number.isFinite(date.valueOf()) && date.toISOString() === row.reviewed_utc;
     });
   }
+  // The native parser keeps only the last value of a repeated key. For
+  // valid JSON each colon outside a string denotes exactly one member.
+  // Count them before accepting the parsed notebook. A duplicate (even an
+  // escaped spelling) always leaves fewer members in the validated shape.
+  function hasRepeatedKeys(raw, data) {
+    const expected = Object.keys(data).length + names.length + data.rows.length * columns.length;
+    let quoted = false;
+    let members = 0;
+    for (let i = 0; i < raw.length; i++) {
+      if (quoted && raw[i] === "\\") i++;
+      else if (raw[i] === '"') quoted = !quoted;
+      else if (!quoted && raw[i] === ":" && ++members > expected) return true;
+    }
+    return members !== expected;
+  }
+
+  // Require all fields, exact order, timestamps and editing position. Key
+  // order and formatting in the JSON itself do not change the notebook.
+  function backupDifference(data) {
+    if (data.rows.length !== rows.length) return "The number of entries differs.";
+    for (let i = 0; i < rows.length; i++) {
+      if (columns.some(k => rows[i][k] !== data.rows[i][k])) {
+        return "Entry " + (i + 1) + " differs or is in another position.";
+      }
+    }
+    if (data.editing !== editing) return "The entry being edited differs.";
+    const draft = readDraft();
+    if (names.some(k => draft[k] !== data.draft[k])) return "The draft differs.";
+    return "";
+  }
+
   function node(tag, text, css) {
     const item = document.createElement(tag);
     if (text) item.textContent = text;
@@ -488,27 +520,55 @@
     }
     download(file, ".json");
     // Browsers cannot tell us whether the user kept the file.
-    announce("Backup requested. Check your downloads before closing this tab.");
+    announce("Backup requested. Choose Verify backup and select the saved file before closing this tab.");
   };
+  el("verify").onclick = () => el("verify-file").click();
   el("restore").onclick = () => el("file").click();
   el("compare").onclick = () => el("compare-file").click();
   el("question").onclick = () => el("question-file").click();
-  el("file").onchange = el("compare-file").onchange = el("question-file").onchange = async event => {
+  async function openFile(event) {
+    const verifying = event.target === el("verify-file");
     const question = event.target === el("question-file");
     const comparing = event.target === el("compare-file");
     const file = event.target.files[0];
     event.target.value = "";
     if (loading || !file) return;
     loading = true;
-    el("question").disabled = el("restore").disabled = el("compare").disabled = el("close-comparison").disabled = true;
+    el("verify").disabled = el("question").disabled = el("restore").disabled =
+      el("compare").disabled = el("close-comparison").disabled = true;
+    const failed = verifying ? "Could not verify this backup." : question ? "Could not open this question."
+      : comparing ? "Could not compare this file." : "Could not open that backup.";
     const start = revision;
+    announce(verifying ? "Checking backup…" : "Reading file…", false);
     try {
       if (file.size > backupLimit) throw new Error();
-      const raw = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+      let bytes;
+      try {
+        bytes = await file.arrayBuffer();
+      } catch {
+        announce(failed + " Your browser could not read the file. Keep this tab open and try a local copy. Your work is unchanged.", revision === start);
+        return;
+      }
+      if (revision !== start) {
+        announce("You made changes while the file was opening. Nothing was replaced. Choose the file again when ready.", false);
+        return;
+      }
+      const raw = new TextDecoder("utf-8", {fatal:true}).decode(bytes);
       const data = JSON.parse(raw);
       if (!validBackup(data)) throw new Error();
-      if (revision !== start) {
-        announce("You made changes while the backup was opening. Nothing was replaced. Open it again when ready.");
+      if (hasRepeatedKeys(raw, data)) {
+        announce(failed + " The file repeats a field. Ask for a fresh export or try an earlier copy. Your work is unchanged.");
+        return;
+      }
+      if (verifying) {
+        const difference = backupDifference(data);
+        if (difference) {
+          announce("Backup does not match. " + difference + " Keep this tab open and save a new backup.");
+        } else {
+          hasChanges = false;
+          update();
+          announce("Backup verified. All entries and the current draft match this tab. Keep this file and any second reviewer’s file separately.");
+        }
         return;
       }
       if (question) {
@@ -548,19 +608,16 @@
       render();
       announce("Backup opened. " + rows.length + " recorded. Any unfinished work is in the form.");
     } catch {
-      if (question) {
-        announce("Could not open this question. Choose a file made with Export question. Your work is unchanged.");
-        return;
-      }
-      announce(comparing
-        ? "Could not compare this file. Choose a notebook JSON backup. Your notes and comparison are unchanged."
-        : "Could not open that backup. Use an original notebook JSON file. Your current entries and draft are unchanged.");
+      const hint = question ? "Choose a file made with Export question." : "Choose an original notebook JSON backup.";
+      announce(failed + " " + hint + " Your entries, draft and comparison are unchanged.");
     } finally {
       loading = false;
       el("question").disabled = el("restore").disabled = el("close-comparison").disabled = false;
       el("compare").disabled = typeof compareReviewRows !== "function";
+      el("verify").disabled = el("backup").disabled;
     }
-  };
+  }
+  for (const id of ["file", "question-file", "verify-file", "compare-file"]) el(id).onchange = openFile;
   // Quote every cell and prefix potentially active spreadsheet values.
   // The JSON backup keeps the original text, including leading punctuation.
   function cell(text) {
