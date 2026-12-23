@@ -14,6 +14,7 @@
   const names = Object.keys(fields);
   const columns = ["reviewed_utc", ...names];
   const sourceFields = ["project", "source_url", "source_revision", "source_location"];
+  const questionFields = [...sourceFields, "claim_or_question", "check_type"];
   const github = "https://github.com/mikhaeelatefrizk/";
   const revised = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819";
   const samples = "647575b085c76c0511f7fa3e4c34eb284f9c28da";
@@ -87,9 +88,9 @@
   function update() {
     const draft = editing !== null || names.some(k => input(k).value !== "");
     el("backup").disabled = !(draft || rows.length);
-    el("csv").disabled = !rows.length;
+    el("share").disabled = el("csv").disabled = !rows.length;
     const reminder = !hasChanges ? "" : "Save a backup before leaving.";
-    el("draft").textContent = (draft ? "This draft is excluded from CSV. " : "") + reminder;
+    el("draft").textContent = (draft ? "CSV and Share copy exclude this draft. " : "") + reminder;
   }
   function changed() {
     revision++;
@@ -151,6 +152,140 @@
     if (css) item.className = css;
     return item;
   }
+  // Keep the second notebook outside state(), exports and the editing form.
+  // Only the completed rows survive parsing. Neither backup's draft enters the join.
+  const comparisonLabels = {
+    all: "All groups", conflict: "Conflicting findings", changed: "Different answers",
+    unverified: "Unverified", version: "Different versions", ambiguous: "Ambiguous",
+    onlyHere: "Only here", onlyOther: "Only in second backup", same: "Same answers"
+  };
+  const comparisonFields = [
+    "decision", "observed", "expected", "check_type", "limitations", "next_step",
+    "reviewer_or_role", "reviewed_utc", "source_revision", "project", "source_location",
+    "source_url", "claim_or_question"
+  ];
+  const filter = el("comparison-filter");
+  const pageSize = 20;
+  let secondRows = null;
+  let groups = [];
+  let offset = 0;
+
+  function showAnswers(parent, left, right, changes) {
+    // Keep corresponding fields aligned on desktop. Label both sides so
+    // the reading order still makes sense when columns stack on a phone.
+    const sides = [];
+    if (left !== undefined) sides.push(["here", "Here", left, rows[left]]);
+    if (right !== undefined) sides.push(["other", "Second", right, secondRows[right]]);
+    for (const key of comparisonFields) {
+      const pair = node("div", "", sides.length === 2 ? "comparison-field pair" : "comparison-field");
+      const different = changes.includes(key);
+      if (different) pair.classList.add("different");
+      for (const [side, label, index, row] of sides) {
+        const dl = node("dl");
+        const title = fields[key] || "Last recorded (UTC)";
+        const dt = node("dt", title + " · " + label + " #" + (index + 1));
+        if (different) dt.append(node("strong", " · Different"));
+        const dd = node("dd", row[key] || "Not provided");
+        dd.dir = key === "source_url" ? "ltr" : "auto";
+        dd.dataset.side = side;
+        dd.dataset.field = key;
+        dl.append(dt, dd);
+        pair.append(dl);
+      }
+      parent.append(pair);
+    }
+  }
+  function comparisonGroup(group) {
+    const details = node("details");
+    details.dataset.status = group.status;
+    const row = rows[group.here[0]] || secondRows[group.other[0]];
+    const summary = node("summary");
+    const extra = group.unverified && group.status !== "unverified" ? " · Unverified" : "";
+    summary.append(node("span", comparisonLabels[group.status] + extra, "comparison-flag"),
+      node("bdi", row.claim_or_question));
+    details.append(summary);
+    details.ontoggle = () => {
+      if (!details.isConnected || !details.open || details.childElementCount > 1) return;
+      if (group.status === "ambiguous") {
+        details.append(node("p", "Multiple candidates. Review each entry separately. No pair was chosen."));
+        for (const side of ["here", "other"]) {
+          const here = side === "here";
+          for (const index of group[side]) {
+            const item = node("details", "", "candidate");
+            const header = node("summary", (here ? "Here" : "Second") + " #" + (index + 1) + " · ");
+            const candidate = (here ? rows : secondRows)[index];
+            header.append(node("bdi", candidate.source_revision), node("span", " · " + candidate.decision));
+            item.append(header);
+            item.ontoggle = () => {
+              if (item.isConnected && item.open && item.childElementCount === 1) {
+                showAnswers(item, here ? index : undefined, here ? undefined : index, []);
+              }
+            };
+            details.append(item);
+          }
+        }
+      } else {
+        const changes = group.status === "version" ? ["source_revision"] : group.changes;
+        showAnswers(details, group.here[0], group.other[0], changes);
+      }
+    };
+    return details;
+  }
+  function matchesFilter(group, status) {
+    return status === "all" || (status === "unverified" ? group.unverified : group.status === status);
+  }
+  function showPage(start, focus = false) {
+    const visible = groups.filter(group => matchesFilter(group, filter.value));
+    offset = start;
+    const end = Math.min(start + pageSize, visible.length);
+    el("comparison-list").replaceChildren(...visible.slice(start, end).map(comparisonGroup));
+    el("comparison-page").textContent = "Showing " + (start + 1) + "–" + end + " of " +
+      visible.length + (visible.length === 1 ? " group" : " groups");
+    el("comparison-paging").hidden = visible.length <= pageSize;
+    el("comparison-prev").disabled = start === 0;
+    el("comparison-next").disabled = end === visible.length;
+    if (focus) el("comparison-page").focus();
+  }
+  function refreshComparison(reset = false) {
+    if (!secondRows) return;
+    groups = compareReviewRows(rows, secondRows);
+    const previous = reset ? "all" : filter.value;
+    filter.replaceChildren();
+    for (const [status, label] of Object.entries(comparisonLabels)) {
+      const count = groups.filter(group => matchesFilter(group, status)).length;
+      if (!count) continue;
+      const option = node("option", label + " (" + count + ")");
+      option.value = status;
+      filter.append(option);
+      if (previous === status) filter.value = status;
+    }
+    const conflicts = groups.filter(group => group.status === "conflict").length;
+    const comparable = groups.filter(group => ["same", "changed", "conflict"].includes(group.status)).length;
+    const findingSummary = comparable
+      ? conflicts + (conflicts === 1 ? " conflict in " : " conflicts in ") +
+        comparable + (comparable === 1 ? " comparable pair" : " comparable pairs")
+      : "No comparable findings";
+    el("comparison-summary").textContent = rows.length + " here · " + secondRows.length +
+      " in second backup · " + findingSummary;
+    showPage(0);
+  }
+  filter.onchange = () => showPage(0);
+  el("comparison-prev").onclick = () => showPage(offset - pageSize, true);
+  el("comparison-next").onclick = () => showPage(offset + pageSize, true);
+  function clearComparison() {
+    secondRows = null;
+    groups = [];
+    offset = 0;
+    el("comparison").hidden = el("comparison-jump").hidden = true;
+    el("comparison-list").replaceChildren();
+    filter.replaceChildren();
+    el("comparison-summary").textContent = el("comparison-page").textContent = "";
+  }
+  el("close-comparison").onclick = () => {
+    clearComparison();
+    el("compare").focus();
+  };
+
   function render() {
     const counts = {matches: 0, differs: 0, unverified: 0};
     const list = el("list");
@@ -198,7 +333,18 @@
         render();
         el("records-title").focus();
       };
-      actions.append(edit,remove);
+      const question = node("button", "Export question");
+      question.type = "button";
+      question.onclick = () => {
+        // Start a fresh notebook. Use an allowlist so new answer fields stay private.
+        const packet = exchange([]);
+        for (const key of questionFields) {
+          packet.draft[key] = row[key];
+        }
+        download(encode(packet), "-question.json");
+        announce("Question requested. It includes the source, claim and check type only. Check those fields before sharing.");
+      };
+      actions.append(edit, question, remove);
       details.append(dl, actions);
       block.append(node("p", (i+1) + " · " + row.project + " · " + row.decision, "flag"), details);
       list.append(block);
@@ -206,6 +352,7 @@
     el("summary").textContent = rows.length ? counts.matches + " matched · " + counts.differs +
         " differed · " + counts.unverified + " unverified" : "Your first entry will appear here.";
     update();
+    refreshComparison();
   }
   form.onsubmit = event => {
     event.preventDefault();
@@ -251,6 +398,15 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(href), 60000);
   }
+  // Keep the backup schema so a colleague can open a question or compare the
+  // recorded results. Neither operation reads a private draft or a peer's data.
+  function exchange(entries) {
+    return {format, rows: entries, editing: null, draft: Object.fromEntries(names.map(key => [key, ""]))};
+  }
+  el("share").onclick = () => {
+    download(encode(exchange(rows)), "-entries.json");
+    announce("Copy requested for all " + rows.length + " completed entries, including notes and roles. Check the file before sharing. Nothing was sent.");
+  };
   el("backup").onclick = () => {
     const value = state();
     if (!validBackup(value)) {
@@ -262,12 +418,16 @@
     announce("Backup requested. Check your downloads before closing this tab.");
   };
   el("restore").onclick = () => el("file").click();
-  el("file").onchange = async event => {
+  el("compare").onclick = () => el("compare-file").click();
+  el("question").onclick = () => el("question-file").click();
+  el("file").onchange = el("compare-file").onchange = el("question-file").onchange = async event => {
+    const question = event.target === el("question-file");
+    const comparing = event.target === el("compare-file");
     const file = event.target.files[0];
     event.target.value = "";
     if (loading || !file) return;
     loading = true;
-    el("restore").disabled = true;
+    el("question").disabled = el("restore").disabled = el("compare").disabled = el("close-comparison").disabled = true;
     const start = revision;
     try {
       if (file.size > limit + 1024 * 1024) throw new Error();
@@ -278,7 +438,35 @@
         announce("You made changes while the backup was opening. Nothing was replaced. Open it again when ready.");
         return;
       }
-      if (!el("backup").disabled && !confirm("Replace the entries and draft in this tab? Save a backup first if you need them.")) return;
+      if (question) {
+        // Reject completed notebooks and any answers hidden in a question.
+        if (data.rows.length || names.some(key => questionFields.includes(key)
+            ? problem(key, data.draft[key], true) : data.draft[key] !== "")) throw new Error();
+        if ((editing !== null || names.some(k => input(k).value)) &&
+            !confirm("Replace your current draft with this question? Completed entries will stay.")) return;
+        editing = null;
+        fill(data.draft);
+        changed();
+        announce("Question opened in a new draft. Check the source before visiting it. Your completed entries are unchanged.");
+        return;
+      }
+      if (comparing) {
+        if (!data.rows.length) {
+          announce("This file has no completed entries to compare. Your notebook is unchanged.");
+          return;
+        }
+        secondRows = data.rows;
+        el("notice").textContent = "";
+        el("comparison").hidden = el("comparison-jump").hidden = false;
+        refreshComparison(true);
+        el("comparison-title").focus();
+        return;
+      }
+      const prompt = secondRows
+        ? "Replace the entries and draft in this tab and close the comparison? Save a backup first if you need them."
+        : "Replace the entries and draft in this tab? Save a backup first if you need them.";
+      if ((secondRows || !el("backup").disabled) && !confirm(prompt)) return;
+      clearComparison();
       rows = data.rows;
       editing = data.editing;
       fill(data.draft);
@@ -287,10 +475,17 @@
       render();
       announce("Backup opened. " + rows.length + " recorded. Any unfinished work is in the form.");
     } catch {
-      announce("Could not open that backup. Use an original notebook JSON file. Your current entries and draft are unchanged.");
+      if (question) {
+        announce("Could not open this question. Choose a file made with Export question. Your work is unchanged.");
+        return;
+      }
+      announce(comparing
+        ? "Could not compare this file. Choose a notebook JSON backup. Your notes and comparison are unchanged."
+        : "Could not open that backup. Use an original notebook JSON file. Your current entries and draft are unchanged.");
     } finally {
       loading = false;
-      el("restore").disabled = false;
+      el("question").disabled = el("restore").disabled = el("close-comparison").disabled = false;
+      el("compare").disabled = typeof compareReviewRows !== "function";
     }
   };
   // Quote every cell and prefix potentially active spreadsheet values.
@@ -310,7 +505,9 @@
       event.returnValue = "";
     }
   });
-  el("restore").disabled = false;
+  el("question").disabled = el("restore").disabled = false;
+  el("compare").disabled = typeof compareReviewRows !== "function";
+  if (el("compare").disabled) el("compare-note").textContent = "Comparison could not load. Save your backup before reloading.";
   document.querySelector(".desk").hidden = false;
   render();
 })();

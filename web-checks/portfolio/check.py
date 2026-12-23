@@ -25,6 +25,7 @@ def require(ok, label):
 
 
 def check_files():
+    subprocess.run(["node", "--test", str(Path(__file__).with_name("review_compare.test.js"))], check=True)
     digest = hashlib.sha256()
     for path in sorted(ROOT.rglob("*")):
         key = path.relative_to(ROOT)
