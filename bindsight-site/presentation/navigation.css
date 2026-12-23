@@ -402,3 +402,25 @@ dialog {
     .spine {max-height:calc(100vh - 2rem)}
   }
 }
+
+/* Fit compact viewports and enlarged browser text without hiding controls. */
+.topbar > div, .index-button, .theme-switch { flex: none; }
+.mobile-brand { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.index-page nav a { overflow-wrap: anywhere; }
+.index-page nav a::after { content: none; }
+.index-page nav a .index-num { flex-shrink: 0; }
+@media (max-width: 27rem) {
+  .topbar, .index-head { gap: .35rem; padding-inline: min(5vw, var(--shell-pad)); }
+  .mobile-brand { font-size: min(1.375rem, 6.3vw); }
+  .index-button { margin-inline-start: .15rem; }
+  .index-page { padding-inline: min(5vw, var(--shell-pad)); }
+  .index-page nav a { gap: .65rem; font-size: clamp(1.25rem, 8.2vw, 2.25rem); }
+  .index-page .micro, .account-link { overflow-wrap: anywhere; }
+  .index-head .index-button { flex: 0 0 auto; }
+}
+@media (max-width: 18rem) {
+  .mobile-brand { font-size: 1rem; }
+  .index-num { display: none; }
+  .index-page nav a { font-size: 1.125rem; }
+  .index-head .index-button { padding-inline: 0; }
+}

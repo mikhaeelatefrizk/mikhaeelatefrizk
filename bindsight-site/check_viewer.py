@@ -1,0 +1,204 @@
+"""Exercise the Bindsight presentation offline. Usage: python check_viewer.py [presentation]"""
+
+import argparse
+import os
+import shutil
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ORIGIN = "https://viewer.invalid"
+ASSETS = {
+    "nav.js": "text/javascript",
+    "navigation.css": "text/css",
+    "frame.css": "text/css",
+    "workspace.css": "text/css",
+    "study.png": "image/png",
+    "fonts/hanken.woff2": "font/woff2",
+    "fonts/newsreader.woff2": "font/woff2",
+}
+# Only presentation landmarks. No application scripts, network or research data.
+SHELL = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viewer navigation fixture</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/folio/frame.css">
+<link rel="stylesheet" href="/folio/workspace.css">
+<script src="/folio/nav.js" data-project="bindsight"></script>
+</head><body>
+<a class="skip" href="#main">Skip to workspace</a>
+<div id="mw-navigation"></div>
+<section class="mw-plate" data-edition="bindsight">
+  <div class="folio-art" aria-hidden="true">
+    <svg viewBox="737 74 612 798"><image href="/folio/study.png" width="1363" height="936"/></svg>
+  </div>
+  <div class="folio-shell"><div class="folio-copy">
+    <p class="folio-title" id="project-title"><span>Bindsight</span></p>
+    <div class="folio-actions">
+      <a class="folio-continue" href="#structures">Explore results</a>
+      <a class="folio-evidence" href="#evidence">Read the evidence</a>
+    </div>
+  </div></div>
+</section>
+<main id="main" tabindex="-1"><h1>Workspace</h1></main>
+</body></html>"""
+
+
+def tab_to(page, target):
+    expect(target).to_be_visible()
+    for _ in range(16):
+        if target.evaluate("el => el.getRootNode().activeElement === el"):
+            return
+        page.keyboard.press("Tab")
+    expect(target).to_be_focused(timeout=500)
+
+
+def active(page, section):
+    # Desktop rail and mobile index must agree, even when one is hidden.
+    for menu in (".spine", ".mobile-index"):
+        link = page.locator(f'#mw-navigation {menu} nav a[aria-current="location"]')
+        expect(link).to_have_count(1)
+        expect(link).to_have_attribute("href", "#" + section)
+
+
+def check_menu(page):
+    page.goto(ORIGIN + "/?theme=light#methods")
+    opener = page.get_by_role("button", name="Open section index", exact=True)
+    expect(opener).to_be_visible()
+    active(page, "methods")
+    page.keyboard.press("Tab")
+    skip = page.locator("a.skip")
+    expect(skip).to_be_focused()
+    expect(skip).to_be_in_viewport(ratio=0.99)
+    page.keyboard.press("Enter")
+    expect(page.locator("#main")).to_be_focused()
+    expect(page).to_have_url(ORIGIN + "/?theme=light#methods")
+    active(page, "methods")
+    switch = page.get_by_role("button", name="Light theme. Switch to dark theme")
+    tab_to(page, switch)
+    page.keyboard.press("Space")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    tab_to(page, opener)
+    page.keyboard.press("Enter")
+    panel = page.get_by_role("dialog", name="Section index")
+    expect(panel).to_be_visible()
+    expect(opener).to_have_attribute("aria-expanded", "true")
+    expect(panel.get_by_role("button", name="Close")).to_be_focused()
+    back = panel.get_by_role("link", name="All projects", exact=True)
+    expect(back).to_have_attribute("href", "https://mikhaeelwahba.vercel.app/?theme=dark#projects")
+    page.keyboard.press("Escape")
+    expect(panel).to_be_hidden()
+    expect(opener).to_be_focused()
+    expect(opener).to_have_attribute("aria-expanded", "false")
+    expect(page).to_have_url(ORIGIN + "/?theme=dark#methods")
+    page.keyboard.press("Enter")
+    tab_to(page, panel.locator('nav a[href="#evidence"]'))
+    page.keyboard.press("Enter")
+    expect(panel).to_be_hidden()
+    expect(page.locator("#main")).to_be_focused()
+    active(page, "evidence")
+
+
+def check_back(page):
+    page.goto(ORIGIN + "/")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    link = page.locator(".folio-evidence")
+    tab_to(page, link)
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(ORIGIN + "/#evidence")
+    expect(page.locator("#main")).to_be_focused()
+    active(page, "evidence")
+    page.go_back()
+    expect(page).to_have_url(ORIGIN + "/")
+    expect(link).to_be_visible()
+    expect(link).to_be_focused()
+    expect(link).to_be_in_viewport()
+    active(page, "structures")
+
+
+def check_fallback(page):
+    page.goto(ORIGIN + "/#unknown-section")
+    active(page, "structures")
+    page.evaluate("location.hash = '#evidence'")
+    active(page, "evidence")
+    page.evaluate("location.hash = '#unknown-section'")
+    active(page, "structures")
+
+
+def check_reflow(page):
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.goto(ORIGIN + "/")
+    page.add_style_tag(content="html {font-size:200% !important}")
+    expect(page.locator("html")).to_have_css("font-size", "32px")
+    opener = page.get_by_role("button", name="Open section index")
+    tab_to(page, opener)
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("dialog", name="Section index")).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    # Check internal clipping even if overflow:hidden masks page-level overflow.
+    bad = page.locator("#mw-navigation").evaluate("""host => {
+        const elements = host.shadowRoot.querySelectorAll(
+            '.topbar, .mobile-index, .index-head, .index-page, .micro, a, button'
+        );
+        return [...elements].filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width && (r.left < -1 || r.right > innerWidth + 1 ||
+                el.scrollWidth > el.clientWidth + 1);
+        }).map(el => [el.className || el.textContent, el.clientWidth, el.scrollWidth]);
+    }""")
+    if bad:
+        raise AssertionError(f"320px menu clipped at 200% text: {bad}")
+
+
+def run(folder):
+    assets = {"/folio/" + name: (mime, (folder / name).read_bytes()) for name, mime in ASSETS.items()}
+    loaded, errors = set(), []
+
+    def respond(route):
+        req = route.request
+        parsed = urlsplit(req.url)
+        if req.method == "GET" and (parsed.scheme, parsed.netloc) == ("https", "viewer.invalid"):
+            if parsed.path == "/" and req.resource_type == "document":
+                return route.fulfill(content_type="text/html; charset=utf-8", body=SHELL)
+            if parsed.path in assets:
+                loaded.add(parsed.path)
+                mime, data = assets[parsed.path]
+                return route.fulfill(content_type=mime, body=data)
+        errors.append(f"Unexpected request: {req.resource_type} {parsed.hostname}")
+        route.abort()
+
+    def refuse_socket(socket):
+        errors.append("Unexpected socket")
+        socket.close()
+
+    with sync_playwright() as pw:
+        binary = os.getenv("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("chromium")
+        browser = pw.chromium.launch(headless=True, executable_path=binary)
+        try:
+            context = browser.new_context(
+                viewport={"width": 390, "height": 844}, reduced_motion="reduce",
+                service_workers="block", accept_downloads=False,
+            )
+            context.route("**/*", respond)
+            context.route_web_socket("**/*", refuse_socket)
+            page = context.new_page()
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            for check in (check_menu, check_back, check_fallback, check_reflow):
+                check(page)
+                print(f"{check.__name__} passed")
+            if missing := set(assets) - loaded:
+                errors.append(f"Missing requests for {sorted(missing)}")
+            if errors:
+                raise AssertionError(errors)
+            print(f"Passed in Chromium {browser.version} using {len(loaded)} local assets")
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("presentation", nargs="?", type=Path, default=Path(__file__).with_name("presentation"))
+    run(cli.parse_args().presentation)
