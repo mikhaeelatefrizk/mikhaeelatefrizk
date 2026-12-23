@@ -22,6 +22,7 @@
   const omissionRevision = "7948207a06b5612f10db167f2a80267f3932b72b";
   const weightRevision = "04c332f5fda547db6b2cae3ee59f0e705483e7fd";
   const questions = {
+    welcome: "At your usual text size and again at 200%, what can you read on the welcome screen? Try opening the menu, visiting a section, then returning. Record any cropping or overlaps, your device and browser, and how you changed the text size.",
     sensitivity: "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison.",
     omission: "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?",
     weights: "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"
@@ -39,6 +40,7 @@
     weights: ["Affect labeling", github + "affect-labeling-review/blob/" + weightRevision + "/meta-analysis/study_weights_v1.csv", weightRevision, "meta-analysis/study_weights_v1.csv"],
     evidarium: ["Evidarium", "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references", today, "Export references from a personal review"],
     checks: ["DNAse", "https://dnase.vercel.app/files", today, "Large files"],
+    welcome: ["Bindsight", "https://bindsight-research.mikhaeelatef.chatgpt.site/", today, "Welcome page and section menu"],
     viewer: ["Bindsight", github + "bindsight/blob/" + validation + "/docs/validation-status.md", validation, "docs/validation-status.md"],
     samples: ["Gulf genomics portfolio", github + "gulf-genomics-portfolio/tree/" + samples, samples, ""]
   };
@@ -640,4 +642,15 @@
   if (el("compare").disabled) el("compare-note").textContent = "Comparison could not load. Save your backup before reloading.";
   document.querySelector(".desk").hidden = false;
   render();
+
+  // A shared exercise links to one built-in question. Never read free text
+  // or a destination from the URL, or replace an existing draft on navigation.
+  if (location.hash === "#try-bindsight" && el("backup").disabled) {
+    const starter = el("starter");
+    starter.value = "welcome";
+    starter.dispatchEvent(new Event("change"));
+    hasChanges = false;
+    update();
+    announce("Bindsight practice. Write your expectation first, then use View source to visit the welcome page. No answer has been filled in.");
+  }
 })();
