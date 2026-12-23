@@ -23,6 +23,14 @@
     const menu = document.createElement('dialog');
     const style = document.createElement('link');
     style.rel = 'stylesheet'; style.href = '/folio/navigation.css';
+    // Keep a single set of direct links usable even if the stylesheet stalls.
+    const fallback = document.createElement('style');
+    fallback.textContent='.index-num,.rail-brand span,.theme-switch svg{display:none}'+
+      '.spine,.rail-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1rem}'+
+      '.spine{margin:1rem auto;padding:.75rem;border:1px solid currentColor}'+
+      'a,button{color:inherit;min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}'+
+      'button{background:transparent;border:1px solid currentColor}';
+    const desktop = matchMedia('(min-width: 64rem)');
     const isB = page === 'bindsight';
     const linkIcon = '<svg class="mw-link-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>';
     const brand = isB ? 'Bindsight' : 'Evidarium';
@@ -167,6 +175,34 @@
         list.before(jump);
       }
     }
+    function layout(){
+      const rail=shadow.querySelector('.spine');
+      const bar=shadow.querySelector('.topbar');
+      const basic=fallback.isConnected;
+      const wide=basic || desktop.matches;
+      const current=shadow.activeElement;
+      const leaving=wide ? bar.contains(current) || menu.contains(current) : rail.contains(current);
+      if(wide && menu.open)menu.close();
+      // Choose visibility here so a media query cannot blur the old control
+      // before we know which link or button to focus in the new layout.
+      rail.style.display=wide ? (basic?'flex':'block') : 'none';
+      bar.style.display=wide ? 'none' : 'flex';
+      if(!leaving)return;
+      const next=wide ? rail : bar;
+      let target;
+      if(current.matches('.theme-switch'))target=next.querySelector('.theme-switch');
+      else if(current.matches('.rail-brand,.mobile-brand'))target=next.querySelector('[data-return]');
+      else if(wide && current.matches('.back'))target=rail.querySelector('.back');
+      else if(wide && current.matches('a')){
+        target=[...rail.querySelectorAll('a')].find(link=>link.href===current.href);
+      }
+      // A dialog's Close control has no rail counterpart. Return to the
+      // active section in that case, leaving the URL and selection alone.
+      if(!target)target=wide
+        ? rail.querySelector('nav [aria-current]') || rail.querySelector('nav a')
+        : shadow.getElementById('open');
+      target?.focus();
+    }
     function draw(){
       const links=destinations().map(([href,label],i)=>'<a href="'+href+'"><span class="index-num" aria-hidden="true">0'+(i+1)+'</span>'+label+'</a>').join('');
       const nav='<nav class="rail-links" aria-label="'+phrase('Project sections','أقسام المشروع')+'">'+links+'</nav>';
@@ -180,25 +216,15 @@
       menu.id='index'; menu.className='mobile-index';
       menu.setAttribute('aria-label',phrase('Section index','فهرس الأقسام'));
       menu.innerHTML='<div class="index-head">'+byline+'<button class="index-button" autofocus id="close">'+phrase('Close','إغلاق')+' <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div><div class="index-page"><p class="micro">'+phrase('Contents','المحتويات')+' <span aria-hidden="true">/</span> '+brand+'</p>'+nav+home+account+'</div>';
-      // Shadow-root stylesheets do not block the first paint.
-      // Hold the two responsive menus out of layout until their CSS selects one.
-      panel.hidden=true;
-      style.onload=()=>{ panel.hidden=false; };
-      // A failed stylesheet must not expose two menus or an unusable dialog.
-      style.onerror=()=>{
-        const fallback=document.createElement('style');
-        fallback.textContent='.topbar,.index-num,.rail-brand span,.theme-switch svg{display:none}'+
-          '.spine,.rail-links{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1rem}'+
-          '.spine{margin:1rem auto;padding:.75rem;border:1px solid currentColor}'+
-          'a,button{color:inherit;min-height:44px;display:inline-flex;align-items:center}'+
-          'button{background:transparent;border:1px solid currentColor}';
-        shadow.append(fallback);
-        panel.hidden=false;
+      style.onload=()=>{
+        if(!style.sheet?.cssRules.length)return;
+        fallback.remove();
+        layout();
       };
       // Keep the shared navigation usable before replaceChildren was available.
       shadow.textContent='';
-      shadow.append(style,panel,menu);
-      if (style.sheet) panel.hidden=false;
+      shadow.append(fallback,style,panel,menu);
+      layout();
       const open=shadow.getElementById('open');
       open.onclick=()=>{
         menu.showModal(); menu.scrollTop=0; shadow.getElementById('close').focus({preventScroll:true});
@@ -244,7 +270,7 @@
     addEventListener('hashchange',update);
     addEventListener('pageshow',update);
     addEventListener('storage',e=>{if(e.key==='mr-theme' && valid(e.newValue)){applyTheme(e.newValue,false);update();}});
-    matchMedia('(min-width: 64rem)').addEventListener('change',e=>{if(e.matches && menu.open)menu.close();});
+    desktop.addEventListener('change',layout);
     new MutationObserver(()=>{if(menu.open)menu.close();draw();}).observe(root,{attributes:true,attributeFilter:['lang']});
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start, {once:true});
