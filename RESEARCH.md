@@ -4,7 +4,7 @@ Choose the task closest to yours. The links below are public and free to read. F
 
 ## Trace a comparison in the revised analysis
 
-Start with the [affect labeling source table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/193991ce8dbdd34ae31a04783a7dc033e3d2f38d/meta-analysis/contrast_sources.csv). Find a comparison in the first column and follow the DOI when available. Matejka 2013 has a title match only. Compare its title with PMID 23675363. Tabibnia 2008 has a DOI but no snapshot match. Treat missing matches and unassessed risk of bias as gaps. The [revised analysis](https://github.com/mikhaeelatefrizk/affect-labeling-review/tree/193991ce8dbdd34ae31a04783a7dc033e3d2f38d) documents corrections since the archived preprint. Group rows by `study_id` before counting studies. Three rows share the Kircanski intervention arm. Compare the [leave-one-study-out results](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/193991ce8dbdd34ae31a04783a7dc033e3d2f38d/meta-analysis/leave_one_study_out.csv) to see why this matters. The [quality report](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/193991ce8dbdd34ae31a04783a7dc033e3d2f38d/data/QUALITY_REPORT.md) explains the gaps in the screening record.
+Start with the [affect labeling source table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/meta-analysis/contrast_sources.csv). Find a comparison in the first column and follow the DOI when available. Matejka 2013 has a title match only. Compare its title with PMID 23675363. Tabibnia 2008 has a DOI but no snapshot match. Treat missing matches and unassessed risk of bias as gaps. The [revised analysis](https://github.com/mikhaeelatefrizk/affect-labeling-review/tree/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819) documents corrections since the [archived v1.1.1 preprint](https://doi.org/10.5281/zenodo.22306449). Cite the archived version for the original text and the linked revision for later calculations. Group rows by `study_id` before counting studies. Three rows share the Kircanski intervention arm. Compare the [leave-one-study-out results](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/meta-analysis/leave_one_study_out.csv) to see why this matters. The [quality report](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/data/QUALITY_REPORT.md) explains the gaps in the screening record.
 
 The [paper-by-paper audit](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/4f9f18e06c7be0bd48bb15244f11d8aa2fd01819/data/screening/match_audit.csv) puts the curated title, DOI and year beside the matching search record. Inspect the flags and the eight unmatched papers. A reconstructed link cannot establish the original screening decision.
 
@@ -16,7 +16,9 @@ Open Evidarium in [English](https://evidarium.mikhaeelatef.chatgpt.site/screenin
 
 The [DNAse file page](https://dnase.vercel.app/files) can check ordinary files on your device. Calculate checksums before a transfer and save the JSON list separately. Leave filenames out if they contain identifying information. At the destination, compare the received files with the original list. A matching checksum supports byte integrity. You still need a trusted source for the original list and permission to share the files.
 
-For media you have permission to use, [MediaGrab 1.0.12](https://github.com/mikhaeelatefrizk/mediagrab/releases/tag/v1.0.12) records a checksum for each newly saved output. Older downloads have no baseline. Open **File checks** on the job card and copy the checksum before clearing history. **Check now** reads the output again, which can use data for cloud files.
+For media you have permission to use, [MediaGrab 1.0.13](https://github.com/mikhaeelatefrizk/mediagrab/releases/tag/v1.0.13) records a checksum for each newly saved output. Older downloads have no baseline. Open **File checks** on the job card and copy the checksum before clearing history. **Check now** reads the output again, which can use data for cloud files.
+
+If a save stops midway, retry from the same job. MediaGrab checks earlier copies before creating missing files. If it asks you to check the folder, inspect the original destination first. The provider may have renamed the file. Choose **Cancel** if you find a copy or are unsure. Choose **File missing. Retry** only after confirming it is absent. A saved file without a checksum still needs manual review.
 
 ## Audit a reported number
 
@@ -30,7 +32,7 @@ Record the source file, digest and README location for the figure you checked. A
 
 ## Check the evidence behind a claim
 
-Compare the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgpt.site/) with its [validation notes](https://github.com/mikhaeelatefrizk/bindsight/blob/main/docs/validation-status.md). Keep predictions, controls and [withdrawn claims](https://github.com/mikhaeelatefrizk/bindsight/blob/0b5595b4de37eb49411f63ac18f92166e4ecd208/docs/results.md) distinct. Experimental binding remains unconfirmed.
+Use the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgpt.site/). Compare its claims with the [validation notes](https://github.com/mikhaeelatefrizk/bindsight/blob/0b5595b4de37eb49411f63ac18f92166e4ecd208/docs/validation-status.md). Keep predictions, controls and [withdrawn claims](https://github.com/mikhaeelatefrizk/bindsight/blob/0b5595b4de37eb49411f63ac18f92166e4ecd208/docs/results.md) distinct. Experimental binding remains unconfirmed.
 
 ## Record what happened
 
