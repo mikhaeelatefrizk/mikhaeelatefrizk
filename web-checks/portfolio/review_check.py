@@ -15,6 +15,7 @@ COLUMNS = (Path(__file__).resolve().parents[2] / "review-record.csv").read_text(
 ).splitlines()[0].split(",")
 GITHUB = "https://github.com/mikhaeelatefrizk/"
 ORIGINAL_REVISION = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819"
+OMISSION_REVISION = "7948207a06b5612f10db167f2a80267f3932b72b"
 SENSITIVITY_REVISION = "99d865ec46366e5e2c6ab43524fd110e329c64d2"
 SOURCES = {
     "paper": "https://doi.org/10.5281/zenodo.22306449",
@@ -103,7 +104,9 @@ def check_guide(target, revision):
         versions = set(re.findall(re.escape(GITHUB + project) + r"/(?:blob|tree)/([\w.-]+)", guide))
         expected = {revision}
         if project == "affect-labeling-review":
-            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION}
+            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION}
+            table = f"{GITHUB}{project}/blob/{OMISSION_REVISION}/meta-analysis/tabibnia_omission_v1.csv"
+            assert f"]({table})" in guide, "Missing or stale paired omission table"
         assert versions == expected, f"Unexpected guide revisions for {project}: {versions}"
 
 
