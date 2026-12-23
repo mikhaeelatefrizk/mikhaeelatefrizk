@@ -44,7 +44,13 @@ jobs:
           python -c "from importlib.metadata import version; assert version('playwright') == '1.60.0'"
           python -m pip check
       - name: Bindsight guest experience
-        run: python -m pytest web-checks/bindsight -v --tb=short -k ${{ matrix.engine }}
+        run: |
+          # Firefox requires a home directory owned by the browser user.
+          browser_home=$(mktemp -d)
+          HOME="$browser_home" python -m pytest web-checks/bindsight -v --tb=short -k ${{ matrix.engine }}
       - name: DNAse guest experience
         if: ${{ !cancelled() }}
-        run: python -m pytest web-checks/dnase -v --tb=short -k ${{ matrix.engine }}
+        run: |
+          # Firefox requires a home directory owned by the browser user.
+          browser_home=$(mktemp -d)
+          HOME="$browser_home" python -m pytest web-checks/dnase -v --tb=short -k ${{ matrix.engine }}
