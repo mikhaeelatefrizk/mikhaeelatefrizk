@@ -17,6 +17,15 @@
   if (page === 'bindsight' && location.hash) root.classList.add('mw-deep');
   const start = () => {
     const container = document.getElementById('mw-navigation');
+    const isB = page === 'bindsight';
+    // WebKit's reduced Tab sequence needs explicit link stops, including
+    // the plain navigation that remains when a portfolio stylesheet fails.
+    if (isB) {
+      const links = 'a.skip[href="#main"],.folio-actions a[href],.masthead a[href],.app-shell>.rail nav a[href],#mw-startup a[href]';
+      for (const link of document.querySelectorAll(links)) {
+        if (!link.hasAttribute('tabindex')) link.tabIndex = 0;
+      }
+    }
     if (!container || container.shadowRoot || root.classList.contains('mw-basic')) return;
     const shadow = container.attachShadow({ mode:'open' });
     const portfolio = 'https://mikhaeelwahba.vercel.app/';
@@ -31,7 +40,6 @@
       'a,button{color:inherit;min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}'+
       'button{background:transparent;border:1px solid currentColor}';
     const desktop = matchMedia('(min-width: 64rem)');
-    const isB = page === 'bindsight';
     const linkIcon = '<svg class="mw-link-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>';
     const brand = isB ? 'Bindsight' : 'Evidarium';
     const arabic = () => !isB && root.lang === 'ar';
@@ -158,9 +166,6 @@
           }
         });
       });
-      // Include the presentation links in WebKit's reduced tab sequence too.
-      // Zero preserves document order; no links are moved ahead of the skip.
-      for(const link of document.querySelectorAll('a.skip[href="#main"],.folio-actions a'))link.tabIndex=0;
       const skip=document.querySelector('a.skip[href="#main"]');
       if(skip)skip.addEventListener('click',event=>{
         if(event.button || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey)return;
@@ -349,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const theme=root.dataset.theme==='dark'?'dark':'light';
     for (const a of end.querySelectorAll('[data-chapter]')) {
+      if (isRelay) a.tabIndex=0;
       a.href='https://mikhaeelwahba.vercel.app/?theme='+theme+'#'+a.dataset.chapter;
     }
     for (const a of document.querySelectorAll('.mw-plate a[data-local-page]')){
