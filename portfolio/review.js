@@ -5,6 +5,7 @@
   const input = name => form.elements.namedItem(name);
   const format = "review-notebook-v1";
   const limit = 4 * 1024 * 1024;
+  const backupLimit = limit + 1024 * 1024;
   const fields = {
     reviewer_or_role: "Reviewer role", project: "Project", source_url: "Source URL",
     source_revision: "Revision", claim_or_question: "Claim", source_location: "Location",
@@ -17,13 +18,17 @@
   const questionFields = [...sourceFields, "claim_or_question", "check_type"];
   const github = "https://github.com/mikhaeelatefrizk/";
   const revised = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819";
+  const sensitivityRevision = "99d865ec46366e5e2c6ab43524fd110e329c64d2";
+  const sensitivityQuestion = "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison.";
   const samples = "647575b085c76c0511f7fa3e4c34eb284f9c28da";
   const validation = "0b5595b4de37eb49411f63ac18f92166e4ecd208";
-  const today = new Date().toISOString().slice(0,10);
+  // A tab can span multiple days. Only a newly selected live source gets today's date.
+  const today = () => new Date().toISOString().slice(0, 10);
   const sources = {
     paper: ["Affect labeling", "https://doi.org/10.5281/zenodo.22306449", "1.1.1", ""],
     contrasts: ["Affect labeling", github + "affect-labeling-review/blob/" + revised + "/meta-analysis/contrast_sources.csv", revised, "meta-analysis/contrast_sources.csv"],
     audit: ["Affect labeling", github + "affect-labeling-review/blob/" + revised + "/data/screening/match_audit.csv", revised, "data/screening/match_audit.csv"],
+    sensitivity: ["Affect labeling", github + "affect-labeling-review/blob/" + sensitivityRevision + "/meta-analysis/assumption_sensitivity.csv", sensitivityRevision, "meta-analysis/assumption_sensitivity.csv"],
     evidarium: ["Evidarium", "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references", today, "Export references from a personal review"],
     checks: ["DNAse", "https://dnase.vercel.app/files", today, "Large files"],
     viewer: ["Bindsight", github + "bindsight/blob/" + validation + "/docs/validation-status.md", validation, "docs/validation-status.md"],
@@ -35,6 +40,7 @@
   let hasChanges = false;
   let revision = 0;
   let loading = false;
+  let suggestedQuestion = false;
   function announce(message, focus = true) {
     el("notice").textContent = message;
     if (focus) el("notice").focus();
@@ -61,8 +67,37 @@
       return url.protocol === "https:" && !url.username && !url.password ? url : null;
     } catch { return null; }
   }
+  // Native maxlength can silently discard the end of pasted evidence. Keep
+  // the full draft and apply the existing limits to completed records only.
+  for (const field of form.querySelectorAll("[data-limit]")) {
+    const label = field.closest("label");
+    const wrapper = node("div", "", "limited-field");
+    const warning = node("p", "", "field-warning");
+    warning.id = "length-" + field.name;
+    warning.setAttribute("role", "status");
+    field.setAttribute("aria-describedby", warning.id);
+    label.before(wrapper);
+    wrapper.append(label, warning);
+  }
+  function lengthProblem(field, value) {
+    if (!field.dataset.limit) return "";
+    const max = Number(field.dataset.limit);
+    return value.length > max
+      ? "Entry limit is " + max + " characters. Some symbols count as two. Shorten this field before recording. Your draft keeps the full text."
+      : "";
+  }
+  function validateLength(field) {
+    const message = lengthProblem(field, field.value);
+    field.setCustomValidity(message);
+    const warning = el("length-" + field.name);
+    if (!warning) return;
+    if (warning.textContent !== message) warning.textContent = message;
+    if (message) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  }
   function refreshLink() {
-    const url = sourceURL(input("source_url").value);
+    const field = input("source_url");
+    const url = !lengthProblem(field, field.value) && sourceURL(field.value);
     const link = el("visit");
     link.hidden = !url;
     if (url) {
@@ -75,10 +110,11 @@
   }
   const readDraft = () => Object.fromEntries(names.map(key => [key, input(key).value]));
   function fill(data) {
+    suggestedQuestion = false;
     form.reset();
     for (const key of names) {
       input(key).value = data?.[key] ?? "";
-      input(key).setCustomValidity("");
+      validateLength(input(key));
     }
     el("record").textContent = editing === null ? "Add entry" : "Update entry";
     el("entry-title").textContent = editing === null ? "Identify the source" : "Edit entry " + (editing + 1);
@@ -100,7 +136,8 @@
   }
   form.addEventListener("input", event => {
     if (!event.target.name) return;
-    event.target.setCustomValidity("");
+    suggestedQuestion = false;
+    validateLength(event.target);
     if (event.target === input("source_url")) refreshLink();
     changed();
   });
@@ -108,11 +145,19 @@
     const source = sources[event.target.value];
     event.target.value = "";
     if (!source) return;
-    if (sourceFields.some(k => input(k).value) &&
-        !confirm("Replace the project, URL, revision and location? Your other notes will stay.")) return;
+    const replace = suggestedQuestion
+      ? "Replace the project, URL, revision, location and suggested question?"
+      : "Replace the project, URL, revision and location? Your other notes will stay.";
+    if (sourceFields.some(k => input(k).value) && !confirm(replace)) return;
+    // Only a fresh draft gets a prompt. Typed or restored notes belong to the reviewer.
+    if (suggestedQuestion) input("claim_or_question").value = "";
+    suggestedQuestion = source === sources.sensitivity && editing === null &&
+      !names.some(k => !sourceFields.includes(k) && input(k).value);
+    if (suggestedQuestion) input("claim_or_question").value = sensitivityQuestion;
     sourceFields.forEach((key, index) => {
-      input(key).value = source[index];
-      input(key).setCustomValidity("");
+      const value = source[index];
+      input(key).value = typeof value === "function" ? value() : value;
+      validateLength(input(key));
     });
     refreshLink();
     changed();
@@ -124,8 +169,10 @@
     Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
   function problem(key, value, complete) {
     const field = input(key);
-    if (typeof value !== "string" || /[\u0000-\u0008\u000b-\u001f\u007f]/u.test(value) ||
-        (field.maxLength > 0 && value.length > field.maxLength)) return "Check the length and characters in this field.";
+    if (typeof value !== "string" || /[\u0000-\u0008\u000b-\u001f\u007f]/u.test(value))
+      return "Check the characters in this field.";
+    const overLimit = complete && lengthProblem(field, value);
+    if (overLimit) return overLimit;
     if (field.tagName === "SELECT" && !Array.from(field.options).some(o => o.value === value))
       return "Choose a listed option.";
     if (field.tagName === "INPUT" && /[\r\n]/.test(value)) return "Use one line of text.";
@@ -413,7 +460,12 @@
       announce("Some draft text cannot be saved. Check for unsupported control characters.");
       return;
     }
-    download(encode(value), ".json");
+    const file = encode(value);
+    if (file.size > backupLimit) {
+      announce("This backup would exceed 5 MiB. Keep this tab open and copy your full draft elsewhere before shortening it.");
+      return;
+    }
+    download(file, ".json");
     // Browsers cannot tell us whether the user kept the file.
     announce("Backup requested. Check your downloads before closing this tab.");
   };
@@ -430,7 +482,7 @@
     el("question").disabled = el("restore").disabled = el("compare").disabled = el("close-comparison").disabled = true;
     const start = revision;
     try {
-      if (file.size > limit + 1024 * 1024) throw new Error();
+      if (file.size > backupLimit) throw new Error();
       const raw = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
       const data = JSON.parse(raw);
       if (!validBackup(data)) throw new Error();

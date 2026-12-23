@@ -5,7 +5,7 @@ import io
 import json
 import re
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.sync_api import Page, expect
@@ -14,10 +14,13 @@ COLUMNS = (Path(__file__).resolve().parents[2] / "review-record.csv").read_text(
     encoding="utf-8-sig"
 ).splitlines()[0].split(",")
 GITHUB = "https://github.com/mikhaeelatefrizk/"
+ORIGINAL_REVISION = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819"
+SENSITIVITY_REVISION = "99d865ec46366e5e2c6ab43524fd110e329c64d2"
 SOURCES = {
     "paper": "https://doi.org/10.5281/zenodo.22306449",
     "contrasts": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/contrast_sources.csv",
     "audit": GITHUB + "affect-labeling-review/blob/{revision}/data/screening/match_audit.csv",
+    "sensitivity": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/assumption_sensitivity.csv",
     "evidarium": "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references",
     "checks": "https://dnase.vercel.app/files",
     "viewer": GITHUB + "bindsight/blob/{revision}/docs/validation-status.md",
@@ -98,10 +101,16 @@ def check_guide(target, revision):
     if target.startswith(GITHUB):
         project = target.removeprefix(GITHUB).split("/")[0]
         versions = set(re.findall(re.escape(GITHUB + project) + r"/(?:blob|tree)/([\w.-]+)", guide))
-        assert versions == {revision}, f"Mixed guide revisions for {project}: {versions}"
+        expected = {revision}
+        if project == "affect-labeling-review":
+            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION}
+        assert versions == expected, f"Unexpected guide revisions for {project}: {versions}"
 
 
 def check_sources(page):
+    # This tab was opened just before midnight UTC. Only picking a live
+    # source should supply the new day, never opening an existing backup.
+    page.clock.fast_forward(15 * 60 * 1000)
     link = page.locator("#visit")
     starter = page.locator("#starter")
     for index, (key, address) in enumerate(SOURCES.items()):
@@ -113,10 +122,17 @@ def check_sources(page):
         revision = page.locator("[name=source_revision]").input_value()
         if "{revision}" in address:
             assert re.fullmatch("[0-9a-f]{40}", revision)
+            assert len(set(revision)) > 1, "Replace the placeholder revision before publishing"
+            if key in ("contrasts", "audit"):
+                assert revision == ORIGINAL_REVISION
+            if key == "sensitivity":
+                assert revision == SENSITIVITY_REVISION
+                expect(page.locator("[name=claim_or_question]")).to_have_value("")
+                expect(page.locator("[name=observed]")).to_have_value(PRIVATE_NOTE)
         elif key == "paper":
             assert revision == "1.1.1"
         else:
-            datetime.strptime(revision, "%Y-%m-%d")
+            assert revision == "2026-12-23", (key, revision)
         if key in ("checks", "evidarium"):
             label = "Large files" if key == "checks" else "Export references from a personal review"
             expect(page.locator("[name=source_location]")).to_have_value(label)
@@ -136,6 +152,59 @@ def check_csv(page, saved):
     exported = download(page, "Export CSV", ".csv")
     rows = list(csv.reader(io.StringIO(exported.decode("utf-8-sig"), newline=""), strict=True))
     assert rows == [COLUMNS, [("'" if k in PREFIX else "") + saved[k] for k in COLUMNS]]
+
+
+def check_draft_limits(page, original):
+    # A bulk insertion exercises native maxlength truncation. Assigning .value
+    # programmatically would bypass that failure in some browser engines.
+    observed = page.locator("[name=observed]")
+    revision = page.locator("[name=source_revision]")
+    source = page.locator("[name=source_url]")
+    revision.fill("2024-04-09")
+    full = "x" * 2998 + "; observation was withdrawn — سُحبت"
+    observed.fill("")
+    observed.focus()
+    page.keyboard.insert_text(full)
+    expect(observed).to_have_value(full)
+    expect(observed).to_have_attribute("aria-invalid", "true")
+    warning = page.locator("#length-observed")
+    expect(warning).to_be_visible()
+    expect(warning).to_contain_text("3000")
+    expect(observed).to_have_attribute("aria-describedby", "length-observed")
+    page.locator("#record").click()
+    expect(observed).to_be_focused()
+    expect(page.locator("#count")).to_have_text("1")
+    check_layout(page)
+
+    address = "https://example.invalid/" + "q" * 2048 + "/final"
+    source.fill(address)
+    expect(source).to_have_value(address)
+    expect(page.locator("#visit")).to_be_hidden()
+    expect(page.locator("#length-source_url")).to_contain_text("2048")
+    raw = download(page, "Save backup", ".json")
+    data = json.loads(raw)
+    assert data["editing"] == 0 and data["rows"] == [original]
+    assert data["draft"]["observed"] == full and data["draft"]["source_url"] == address
+    assert json.loads(download(page, "Share copy", "-entries.json"))["rows"] == [original]
+    # Limits still apply to complete records, including records in imports.
+    invalid = dict(data, rows=[dict(original, observed=full)])
+    restore(page, json.dumps(invalid).encode())
+    expect(page.locator("#notice")).to_contain_text("Could not open")
+    expect(observed).to_have_value(full)
+    observed.fill("Later edit")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, raw)
+    expect(observed).to_have_value(full)
+    expect(warning).to_be_visible()
+    expect(revision).to_have_value("2024-04-09")
+    expect(source).to_have_value(address)
+    expect(page.locator("#visit")).to_be_hidden()
+    source.fill(original["source_url"])
+    expect(page.locator("#visit")).to_be_visible()
+    observed.fill("x" * 3000)
+    expect(warning).to_be_hidden()
+    assert page.locator("#entry").evaluate("form => form.checkValidity()")
+    revision.fill(original["source_revision"])
 
 
 def check_notes(page):
@@ -172,6 +241,8 @@ def check_notes(page):
     check_layout(page)
     page.get_by_role("button", name="Edit", exact=True).click()
     expect(page.locator("#entry-title")).to_be_focused()
+    saved_row, = json.loads(download(page, "Save backup", ".json"))["rows"]
+    check_draft_limits(page, saved_row)
     observed.fill(PRIVATE_NOTE)
     page.locator("[name=decision]").select_option("differs")
     draft = dict(ENTRY, observed=PRIVATE_NOTE, decision="differs")
@@ -343,8 +414,37 @@ def check_exchange(page):
     expect(page.locator("#draft")).to_be_empty()
 
 
+def check_assumption_starter(page):
+    before = download(page, "Save backup", ".json")
+    saved = json.loads(before)
+    assert saved["rows"] and saved["draft"] == dict.fromkeys(ENTRY, "")
+    starter = page.locator("#starter")
+    claim = page.locator("[name=claim_or_question]")
+    starter.select_option("sensitivity")
+    target = SOURCES["sensitivity"].format(revision=SENSITIVITY_REVISION)
+    expect(page.locator("#visit")).to_have_attribute("href", target)
+    prompt = claim.input_value()
+    assert "16 prediction intervals include zero?" in prompt and "pi_lo" in prompt and "pi_hi" in prompt
+    draft = dict(saved["draft"], project="Affect labeling", source_url=target,
+                 source_revision=SENSITIVITY_REVISION, source_location="meta-analysis/assumption_sensitivity.csv",
+                 claim_or_question=prompt)
+    assert json.loads(download(page, "Save backup", ".json")) == dict(saved, draft=draft)
+    # A suggestion can be replaced with confirmation. A user's question stays.
+    with confirm_once(page, "Replace the project, URL, revision, location and suggested question"):
+        starter.select_option("audit")
+    expect(claim).to_have_value("")
+    claim.fill("My own question")
+    with confirm_once(page, "Replace the project"):
+        starter.select_option("sensitivity")
+    expect(claim).to_have_value("My own question")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, before)
+    expect(page.locator("#draft")).to_be_empty()
+
+
 def check_review(page: Page, url: str) -> None:
     """Exercise the notebook in a fresh, network-guarded guest page."""
+    page.clock.install(time=datetime(2026, 12, 22, 23, 55, tzinfo=timezone.utc))
     response = page.goto(url + "review.html?theme=dark")
     assert response and response.ok
     expect(page.get_by_role("heading", name="Review notebook", exact=True)).to_be_visible()
@@ -377,6 +477,7 @@ def check_review(page: Page, url: str) -> None:
     try:
         check_notes(page)
         check_exchange(page)
+        check_assumption_starter(page)
         expect(page).to_have_url(url + "review.html")
         assert page.context.pages == pages
         assert page.evaluate("""() => [localStorage, sessionStorage].every(storage =>

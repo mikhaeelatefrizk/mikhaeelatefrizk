@@ -33,7 +33,7 @@
       <p>Could someone else find the same result? Record the claim, the exact source and what you found.</p>
     </div>
     <div class="files">
-      <p>Your notes stay in this tab. Save a backup before you leave. It includes your draft.</p>
+      <p>Your notes stay in this tab. Save a backup before you leave. It includes your draft, up to 5 MiB for the whole file.</p>
       <div class="actions">
         <button id="backup" type="button" class="primary" disabled>Save backup</button>
         <button id="restore" type="button" disabled>Open backup</button>
@@ -82,7 +82,7 @@
     <form id="entry" autocomplete="off" spellcheck="false">
       <section aria-labelledby="entry-title">
         <div class="head"><span class="micro">01</span><h2 id="entry-title" tabindex="-1">Identify the source</h2></div>
-        <p>Choose an example to fill in its source details, or enter your own. Keep personal and confidential information out of these notes.</p>
+        <p>Choose an example to fill in its source details, or enter your own. Live examples use today’s UTC date. Adjust it to the date you checked the page. Keep personal and confidential information out of these notes.</p>
         <div class="sources">
           <label for="starter">Start with a public source <span>Optional</span></label>
           <select id="starter">
@@ -90,6 +90,7 @@
             <option value="paper">Affect labeling · Archived preprint</option>
             <option value="contrasts">Affect labeling · Revised evidence table</option>
             <option value="audit">Affect labeling · Screening audit</option>
+            <option value="sensitivity">Affect labeling · Assumption checks</option>
             <option value="evidarium">Evidarium · Citation exports</option>
             <option value="checks">DNAse · File checks</option>
             <option value="viewer">Bindsight · Public validation notes</option>
@@ -97,18 +98,18 @@
           </select>
         </div>
         <div class="pair">
-          <label>Project<input name="project" required maxlength="200" dir="auto"></label>
-          <label>Version or date<input name="source_revision" required maxlength="200" dir="auto"></label>
+          <label>Project<input name="project" required data-limit="200" dir="auto"></label>
+          <label>Version or date<input name="source_revision" required data-limit="200" dir="auto"></label>
         </div>
-        <label>Public source URL<input name="source_url" required type="url" placeholder="https://" maxlength="2048" dir="ltr" spellcheck="false"></label>
+        <label>Public source URL<input name="source_url" required type="url" placeholder="https://" data-limit="2048" dir="ltr" spellcheck="false"></label>
         <a id="visit" target="_blank" rel="noopener noreferrer" hidden></a>
-        <label>Page, table or file<input name="source_location" required maxlength="500" dir="auto"></label>
+        <label>Page, table or file<input name="source_location" required data-limit="500" dir="auto"></label>
       </section>
       <section aria-labelledby="compare-title">
         <div class="head"><span class="micro">02</span><h2 id="compare-title">Compare the evidence</h2></div>
-        <label>What claim are you checking?<textarea name="claim_or_question" required maxlength="3000" rows="2" dir="auto"></textarea></label>
-        <label>What do you expect to find?<textarea name="expected" required maxlength="3000" rows="2" dir="auto"></textarea></label>
-        <label>What did you observe?<textarea name="observed" required maxlength="3000" rows="3" dir="auto"></textarea></label>
+        <label>What claim are you checking?<textarea name="claim_or_question" required data-limit="3000" rows="2" dir="auto"></textarea></label>
+        <label>What do you expect to find?<textarea name="expected" required data-limit="3000" rows="2" dir="auto"></textarea></label>
+        <label>What did you observe?<textarea name="observed" required data-limit="3000" rows="3" dir="auto"></textarea></label>
         <div class="pair">
           <label>Check type<select name="check_type" required>
             <option value="">Choose a check…</option>
@@ -125,9 +126,9 @@
             <option value="unverified">Unverified</option>
           </select></label>
         </div>
-        <label>What limits this check?<textarea name="limitations" required maxlength="3000" rows="2" dir="auto"></textarea></label>
-        <label>What should someone check next?<textarea name="next_step" required maxlength="3000" rows="2" dir="auto"></textarea></label>
-        <label>Reviewer role <span>Optional</span><input name="reviewer_or_role" maxlength="120" dir="auto"></label>
+        <label>What limits this check?<textarea name="limitations" required data-limit="3000" rows="2" dir="auto"></textarea></label>
+        <label>What should someone check next?<textarea name="next_step" required data-limit="3000" rows="2" dir="auto"></textarea></label>
+        <label>Reviewer role <span>Optional</span><input name="reviewer_or_role" data-limit="120" dir="auto"></label>
         <div class="actions">
           <button class="primary" type="submit" id="record">Add entry</button>
           <button type="button" id="cancel" hidden>Cancel edit</button>

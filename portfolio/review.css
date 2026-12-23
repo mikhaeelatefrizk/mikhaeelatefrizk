@@ -47,6 +47,11 @@ input, textarea, select {
   color: var(--ink); background: var(--paper); margin-top: .35rem;
 }
 textarea { resize: vertical; min-height: 4.6rem; }
+.limited-field { min-width: 0; }
+.field-warning:not(:empty) {
+  color: var(--ink); font-size: .95rem; font-weight: 500; overflow-wrap: anywhere;
+  margin-top: .4rem; padding-inline-start: .65rem; border-inline-start: 3px solid var(--gold);
+}
 :is(input, textarea, select, [tabindex="-1"]):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 1.1rem; }
 #records .head { justify-content: space-between; }
