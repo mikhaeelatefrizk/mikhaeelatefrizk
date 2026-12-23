@@ -4,7 +4,7 @@ import re
 
 from playwright.sync_api import expect
 
-DNASE = "https://dnase.mikhaeelatef.chatgpt.site"
+DNASE = "https://dnase.vercel.app"
 PORTFOLIO = "https://mikhaeelwahba.vercel.app"
 
 
@@ -31,15 +31,23 @@ def check_theme(page, theme):
     )
 
 
-def visit(page, path="/", theme="dark"):
+def check_outage(page):
+    expect(page.locator("#status")).to_have_attribute("data-started", "true")
+    expect(page.locator("#status")).to_contain_text(
+        "Could not open input: Example assets are unavailable."
+    )
+    expect(button(page, "Import file")).to_be_enabled()
+
+
+def visit(page, path="/", theme="dark", *, isolated_draft=False):
     response = page.goto(f"{DNASE}{path}?theme={theme}", wait_until="domcontentloaded")
     assert response and response.ok, f"{path} returned {response and response.status}"
     expect(page.locator("html")).to_have_attribute("lang", "en")
     expect(page.locator("html")).to_have_class(re.compile(r"\bready\b"))
     if path == "/":
         expect(page.get_by_role("heading", level=1)).to_have_text("DNAse")
-        # Let the page finish its own startup before typing or changing focus.
-        expect(page.locator("#status")).to_have_text("Illustrative dataset loaded.")
+        if not isolated_draft:
+            check_outage(page)
     else:
         expect(page.get_by_role("heading", level=1)).to_have_accessible_name(
             "Read a sequence. Keep the evidence."

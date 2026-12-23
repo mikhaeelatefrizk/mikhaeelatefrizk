@@ -9,10 +9,13 @@ from viewer_support import (
     PORTFOLIO,
     SITE,
     assert_theme,
+    check_focus_visible,
     check_layout,
     check_ready,
     open_viewer,
     sections,
+    tab_to,
+    use_shortcut,
 )
 
 
@@ -91,11 +94,51 @@ def test_read_only_sections_and_history(page):
     expect(page.locator("#page-structures h1")).to_be_visible()
 
 
+def test_cover_history_restores_keyboard_focus(page):
+    """Back and Forward restore the launching action, even with a compact menu open."""
+    open_viewer(page)
+    check_ready(page)
+    cover = page.get_by_role("link", name="Read the evidence", exact=True)
+    tab_to(page, cover, limit=14)
+    check_focus_visible(cover)
+    page.keyboard.press("Enter")
+    for repeat in (False, True):
+        if repeat:
+            page.go_forward()
+        expect(page).to_have_url(SITE + "/?theme=dark#evidence")
+        expect(page.locator("#page-evidence h1")).to_be_visible()
+        expect(page.locator("#main")).to_be_focused()
+        compact = page.viewport_size["width"] < 1024
+        if repeat and compact:
+            opener = page.get_by_role("button", name="Open section index")
+            opener.press("Enter")
+            expect(page.get_by_role("dialog", name="Section index")).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(SITE + "/?theme=dark")
+        expect(page.get_by_role("dialog")).to_be_hidden()
+        if repeat and compact:
+            expect(opener).to_have_attribute("aria-expanded", "false")
+        check_focus_visible(cover)
+        assert_theme(page, "dark")
+
+
+def test_skip_collection_with_keyboard(page):
+    """Skip the navigation and long collection without activating viewer controls."""
+    open_viewer(page, "/?theme=light#structures")
+    check_ready(page)
+    use_shortcut(page, page.get_by_role("link", name="Skip to workspace"), page.locator("#main"))
+    shortcut = page.get_by_role("button", name="Skip collection and go to viewer controls")
+    first = page.locator(".molecule-controls button:enabled").first
+    use_shortcut(page, shortcut, first, limit=3)
+    check_focus_visible(first)
+
+
 def test_keyboard_and_rotation(page):
     """Keyboard focus stays in the compact menu and returns to its opener."""
     page.set_viewport_size({"width": 390, "height": 844})
     open_viewer(page, "/?theme=light#methods")
     expect(page.locator(".mw-plate")).to_be_hidden()
+    use_shortcut(page, page.get_by_role("link", name="Skip to workspace"), page.locator("#main"))
     expect(page.locator("#page-methods h1")).to_be_visible()
     opener = page.get_by_role("button", name="Open section index")
     for control in (opener, assert_theme(page, "light")):
@@ -116,12 +159,7 @@ def test_keyboard_and_rotation(page):
         "href",
         "https://evidarium.mikhaeelatef.chatgpt.site/account?lang=en&theme=light&from=bindsight",
     )
-    # WebKit's default tab order can omit anchors. Exercise both ends of the
-    # application's focus loop even when the OS skips links by default.
-    if page.context.browser.browser_type.name == "webkit":
-        first.focus()
-    else:
-        page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Shift+Tab")
     expect(first).to_be_focused()
     page.keyboard.press("Shift+Tab")
     expect(last).to_be_focused()
@@ -182,8 +220,12 @@ def test_unavailable_data_and_retry(page):
     expect(alert).to_be_visible()
     expect(alert).to_contain_text("No substitute results are shown")
     expect(page.locator("#binder-list button")).to_have_count(0)
+    expect(page.locator("#main")).to_be_focused()
+    retry = alert.get_by_role("button", name="Retry evidence")
+    page.keyboard.press("Tab")
+    check_focus_visible(retry)
     with page.expect_response(SITE + "/evidence.json") as recovered:
-        alert.get_by_role("button", name="Retry evidence").click()
+        page.keyboard.press("Enter")
     assert recovered.value.status == 200
     assert "application/json" in recovered.value.headers["content-type"]
     check_ready(page)

@@ -1,6 +1,6 @@
 # DNAse public browser checks
 
-Run these tests after a change to [DNAse](https://dnase.mikhaeelatef.chatgpt.site/), the [field guide](https://dnase.mikhaeelatef.chatgpt.site/guide.html) or the [portfolio](https://mikhaeelwahba.vercel.app/#projects). They exercise the live guest experience. The [DNAse repository](https://github.com/mikhaeelatefrizk/dnase) covers the local static build separately.
+Run these tests after a change to [DNAse](https://dnase.vercel.app/), the [field guide](https://dnase.vercel.app/guide) or the [portfolio](https://mikhaeelwahba.vercel.app/#projects). They exercise the live guest experience. The [DNAse repository](https://github.com/mikhaeelatefrizk/dnase) covers the local static build separately.
 
 ## Run
 
@@ -16,20 +16,49 @@ On Linux, use `python -m playwright install --with-deps chromium firefox webkit`
 
 ## Coverage
 
-There are ten cases per browser. Chromium starts at 1366 × 864, Firefox at 820 × 1180 and WebKit at 390 × 844. Each engine also exercises the guide menu at 390 × 844 and 844 × 390.
+There are eleven cases per browser. Chromium starts at 1366 × 864, Firefox at 820 × 1180 and WebKit at 390 × 844. Each engine also exercises the guide menu at 390 × 844 and 844 × 390.
 
 | Area | What must work |
 | --- | --- |
-| Guest entry | The workbench opens without sign-in. The import control describes the temporary session and unencrypted downloads. The optional account link points to the correct service and preserves the theme. |
+| Guest entry | The live workbench stays navigable without sign-in when the automatic example is unavailable. The import control describes the temporary session and unencrypted downloads. The optional account link points to the correct service and preserves the theme. |
 | Portfolio | Both starting themes work. A theme change inside DNAse changes the visible background and the return link. A visitor returns to the Projects heading in the new theme. |
 | Guide | The guide opens separately, keeps the original tab isolated, synchronizes theme changes and explains draft privacy. Its return link still works when browser theme storage is blocked. |
 | Keyboard and narrow screens | The skip links focus their destinations. The guide menu exposes accessible names, returns focus to the keyboard opener, accepts Escape, and keeps Privacy reachable after rotation. The main navigation controls measure at least 44 × 44 CSS pixels. |
-| Draft recovery | A temporary text note stays out of a new tab. An explicitly saved note remains hidden until restoration. Cancelling, restoring and removing the saved copy each preserve the expected local state. |
+| Draft prompt during an outage | A live tab detects a test draft. Its text stays out of the field and page before, during and after the restore prompt. Cancelling hides the picker, returns keyboard focus to Resume and preserves the stored note. |
+| Isolated recovery component | A temporary text note stays out of a new tab. Saving and restoring require explicit actions. Removing the stored copy leaves the restored text in the current tab. |
 
 This WebKit build skips links when tabbing by default. Its skip-link cases check source order and focusability, then focus the link and press Enter. Chromium and Firefox use Tab from the top of each page. These are viewport simulations and targeted accessibility checks. Physical devices and full accessibility conformance need separate verification.
 
 ## Test data and limits
 
-Each test starts with a disposable guest profile. The page opens its own built-in illustration. The tests enter only an unfinished synthetic text label. They do not select a file, save an annotation, export work, sign in or visit the account service. These checks make no claim about scientific results or file processing.
+Each case starts with a disposable guest profile. The navigation tests load the published
+pages, styles and scripts. For each live entry script, the tests require exactly one
+interception of each automatic example request in the same tab and confirm both local
+HTTP 503 responses. Cases marked `example_outage` check the visible failure message,
+the enabled import control and navigation during that outage. A successful example load
+remains outside this suite.
 
-Network routing limits browser requests to public pages and their known resources, blocks external services and rejects unexpected requests, writes and WebSockets. Service workers are disabled. The optional hosting challenge script is excluded. Review any new public asset before adding it to the allowlist. If a page cannot be reached, the corresponding live behavior remains unverified.
+The three draft tests use a text-only fixture in selected tabs. Each such tab checks
+that the fixture replaces the entry script once. This minimal host mounts the published
+recovery component on its normal markup and uses the browser’s real IndexedDB. It
+supplies synthetic metadata and copies only the unfinished text label on explicit
+restoration. The two `isolated_draft_component` cases exercise this host. The
+`live_draft_prompt` case saves through the fixture, then checks detection, privacy
+and cancellation in a separate tab running the unmodified entry script. Stored text
+is checked through the published storage reader.
+
+No example payload reaches the browser from the network. The suite does not select or
+transfer files, save annotations, run an analysis, sign in or visit the account service.
+These checks do not establish file handling, data restoration or scientific correctness.
+
+Browser routing allows initial network requests only for approved public documents,
+scripts, styles, fonts and images on the portfolio and DNAse origins. It blocks writes
+and WebSockets and disables service workers. WebKit can paint local portfolio images
+through blob URLs. Chromium can report portfolio video posters as a different resource
+type. The guard allows those two cases without permitting video requests.
+
+Playwright can follow redirects before the suite checks the destination response.
+Unexpected destinations and HTTP errors fail the test, except for the two local outage
+responses. The suite also checks for failures without a response on documents, scripts,
+styles and fonts while the test runs. Review new assets before allowing them. An unreachable
+page leaves the corresponding live behavior unverified.

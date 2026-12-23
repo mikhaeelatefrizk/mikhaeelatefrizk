@@ -16,6 +16,42 @@ def check_layout(page):
     page.wait_for_function("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def tab_to(page, target, *, limit):
+    """Reach a control in document order, without setting focus from the test."""
+    for _ in range(limit):
+        page.keyboard.press("Tab")
+        if target.evaluate("el => el.getRootNode().activeElement === el"):
+            break
+    expect(target).to_be_focused()
+
+
+def check_focus_visible(control):
+    """Catch controls that have focus but are covered by a sticky header."""
+    expect(control).to_be_focused()
+    expect(control).to_be_in_viewport(ratio=0.99)
+    assert control.evaluate("""el => {
+        const {x, y, width, height} = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    }"""), "Focused control is covered"
+
+
+def use_shortcut(page, shortcut, destination, *, limit=1):
+    """Verify visibility only on focus and avoid hijacking the current section."""
+    current = page.url
+    expect(shortcut).to_have_css("opacity", "0")
+    expect(shortcut).to_have_css("pointer-events", "none")
+    tab_to(page, shortcut, limit=limit)
+    expect(shortcut).to_have_css("opacity", "1")
+    expect(shortcut).to_have_css("clip-path", "none")
+    expect(shortcut).to_have_css("pointer-events", "auto")
+    check_focus_visible(shortcut)
+    page.keyboard.press("Enter")
+    expect(destination).to_be_focused()
+    expect(shortcut).to_have_css("opacity", "0")
+    expect(shortcut).to_have_css("pointer-events", "none")
+    expect(page).to_have_url(current)
+
+
 def open_viewer(page, suffix="/?theme=dark"):
     """Check a direct public visit, including the visible free-access notice."""
     response = page.goto(SITE + suffix, wait_until="domcontentloaded")
@@ -26,8 +62,7 @@ def open_viewer(page, suffix="/?theme=dark"):
     if "#" not in suffix:
         cover = page.get_by_role("region", name="Bindsight", exact=True)
         expect(cover).to_be_visible()
-        expect(cover).to_contain_text("Free access")
-        expect(cover).to_contain_text("This site is read-only")
+        expect(cover.get_by_text("Free access · Read-only viewer", exact=True)).to_be_visible()
     check_layout(page)
 
 

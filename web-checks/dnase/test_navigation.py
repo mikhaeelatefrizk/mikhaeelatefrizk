@@ -6,10 +6,10 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from support import DNASE, PORTFOLIO, button, check_layout, check_theme, link, navigation, visit
+from support import DNASE, PORTFOLIO, button, check_layout, check_outage, check_theme, link, navigation, visit
 
 
-def test_guest_entry_and_disclosures(page):
+def test_example_outage_guest_entry_and_disclosures(page):
     visit(page)
     expect(page.get_by_role("region", name="DNAse")).to_contain_text("free and requires no sign-in")
     link(page, "Open workbench").click()
@@ -43,7 +43,7 @@ def test_guest_entry_and_disclosures(page):
 
 
 @pytest.mark.parametrize("theme,changed", [("light", "dark"), ("dark", "light")])
-def test_portfolio_round_trip(page, theme, changed):
+def test_example_outage_portfolio_round_trip(page, theme, changed):
     response = page.goto(f"{PORTFOLIO}/?theme={theme}#projects", wait_until="domcontentloaded")
     assert response and response.ok
     # Wait for the portfolio's initial anchor scroll and web fonts before tapping.
@@ -54,6 +54,7 @@ def test_portfolio_round_trip(page, theme, changed):
     expect(open_tool).to_have_attribute("href", f"{DNASE}/?theme={theme}")
     open_tool.click()
     expect(page).to_have_url(f"{DNASE}/?theme={theme}")
+    check_outage(page)
     check_theme(page, theme)
     original = page.locator("body").evaluate("body => getComputedStyle(body).backgroundColor")
     button(page, f"{theme.title()} theme. Switch to {changed} theme").click()
@@ -73,7 +74,10 @@ def test_portfolio_round_trip(page, theme, changed):
     check_layout(page)
 
 
-@pytest.mark.parametrize("path,target", [("/", "workbench"), ("/guide.html", "guide")])
+@pytest.mark.parametrize(
+    "path,target",
+    [pytest.param("/", "workbench", id="example-outage"), pytest.param("/guide.html", "guide", id="guide")],
+)
 def test_keyboard_skip_link(page, browser, path, target):
     visit(page, path)
     skip = link(page, f"Skip to {target}")
@@ -96,9 +100,13 @@ def test_keyboard_skip_link(page, browser, path, target):
     expect(page).to_have_url(f"{DNASE}{canonical}?theme=dark#{target}")
 
 
-def test_guide_popup_and_return(page):
+def test_example_outage_guide_popup_and_return(page):
     visit(page, theme="light")
-    guide = link(page.get_by_role("navigation", name="Project links"), "Guide")
+    guide = link(
+        page.get_by_role("navigation", name="Project links"), "Guide (opens in a new tab)"
+    )
+    expect(guide).to_have_attribute("target", "_blank")
+    assert {"noopener", "noreferrer"} <= set(guide.get_attribute("rel").split())
     expect(guide).to_have_attribute("href", f"{DNASE}/guide.html?theme=light")
     with page.expect_popup() as opened:
         guide.click()
@@ -122,6 +130,7 @@ def test_guide_popup_and_return(page):
     expect(panel).to_contain_text("Other users of the same browser profile can access")
     tab.get_by_role("link", name=re.compile("^Open workbench")).click()
     expect(tab).to_have_url(f"{DNASE}/?theme=dark#workbench")
+    check_outage(tab)
     expect(tab.get_by_role("heading", name="Sequence workbench")).to_be_in_viewport()
     check_theme(tab, "dark")
     tab.close()
@@ -133,7 +142,7 @@ def test_mobile_dialog_focus_and_rotation(page):
     visit(page, "/guide.html")
     opener = button(page, "Open section index")
     close = button(page, "Close section index")
-    menu = page.get_by_role("dialog", name="Contents Field guide")
+    menu = page.get_by_role("dialog", name="Contents Guide", exact=True)
     for control in [opener, button(page, "Dark theme. Switch to light theme")]:
         box = control.bounding_box()
         # Firefox can report 43.9999986 CSS pixels for a 44px control.
@@ -165,7 +174,7 @@ def test_mobile_dialog_focus_and_rotation(page):
     expect(opener).to_be_focused()
 
 
-def test_explicit_theme_without_storage(page):
+def test_example_outage_explicit_theme_without_storage(page):
     page.add_init_script("""
       Object.defineProperty(window, "localStorage", {
         get() { throw new DOMException("Unavailable", "SecurityError") }
@@ -178,4 +187,5 @@ def test_explicit_theme_without_storage(page):
     check_theme(page, "light")
     page.get_by_role("link", name=re.compile("^Open workbench")).click()
     expect(page).to_have_url(f"{DNASE}/?theme=light#workbench")
+    check_outage(page)
     check_theme(page, "light")
