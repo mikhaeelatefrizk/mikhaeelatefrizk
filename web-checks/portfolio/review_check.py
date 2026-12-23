@@ -604,13 +604,30 @@ def check_welcome_exercise(page, url):
         source_location="Welcome page and section menu", claim_or_question=question,
     ))
     assert page.context.pages == pages
-    # Changing the fragment after typing must never refill, submit or clear the form.
     field = page.locator("[name=claim_or_question]")
+    notes = {"expected": "توقّع تجريبي", "observed": "ملاحظة تجريبية"}
+    for key, text in notes.items():
+        page.locator(f"[name={key}]").fill(text)
+    page.locator("[name=source_revision]").fill("2026-12-21")
+    expect(field).to_have_value(question)
+    corrected = json.loads(download(page, "Save backup", ".json"))
+    assert corrected["draft"] == dict(starter["draft"], source_revision="2026-12-21", **notes)
+    # Changing the fragment after typing must never refill, submit or clear the form.
     field.fill("My own check")
     page.evaluate("location.hash = 'records'")
     page.evaluate("location.hash = 'try-bindsight'")
     expect(field).to_have_value("My own check")
-    verify_copy(page, download(page, "Save backup", ".json"), "Backup verified")
+    page.locator("[name=check_type]").select_option("other")
+    page.locator("[name=decision]").select_option("unverified")
+    page.locator("[name=limitations]").fill("تجربة محلية")
+    page.locator("[name=next_step]").fill("فحص مستقل")
+    page.get_by_role("button", name="Add entry").click()
+    result = download(page, "Save backup", ".json")
+    rows = json.loads(result)["rows"]
+    assert len(rows) == 1 and all(rows[0][k] == v for k, v in notes.items())
+    assert rows[0]["source_revision"] == "2026-12-21"
+    assert rows[0]["claim_or_question"] == "My own check"
+    verify_copy(page, result, "Backup verified")
 
 
 def check_review(page: Page, url: str) -> None:

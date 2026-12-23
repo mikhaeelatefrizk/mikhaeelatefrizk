@@ -151,7 +151,10 @@
     // A note doesn't turn the suggested question into a reviewer-written one.
     // Once typed, restored or opened for editing, the question is theirs.
     if (key === "claim_or_question") suggestedQuestion = false;
-    const removed = suggestedQuestion && sourceFields.includes(key);
+    // Live-page checks can happen on a different date. Pinned table
+    // questions still depend on the exact source revision.
+    const dateCorrection = key === "source_revision" && input("claim_or_question").value === questions.welcome;
+    const removed = suggestedQuestion && sourceFields.includes(key) && !dateCorrection;
     if (removed) {
       input("claim_or_question").value = "";
       suggestedQuestion = false;
