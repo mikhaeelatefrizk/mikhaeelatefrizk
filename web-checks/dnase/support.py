@@ -48,7 +48,9 @@ def check_layout(page):
 def check_theme(page, theme):
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
     other = "light" if theme == "dark" else "dark"
-    expect(button(page, f"{theme.title()} theme. Switch to {other} theme")).to_be_visible()
+    toggle = button(page, f"{theme.title()} theme. Switch to {other} theme")
+    expect(toggle).to_have_count(1)
+    expect(toggle).to_be_visible()
     projects = page.get_by_role("navigation", name="Portfolio sections")
     expect(link(projects, "Projects")).to_have_attribute(
         "href", f"{PORTFOLIO}/?theme={theme}#projects"

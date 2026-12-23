@@ -125,6 +125,10 @@ def test_example_outage_guide_popup_and_return(page):
         guide.click()
     tab = opened.value
     expect(tab).to_have_url(f"{DNASE}/guide?theme=light")
+    # The URL can commit before responsive styles hide the other navigation.
+    # Wait for the same ready signal the main tab uses before checking controls.
+    tab.wait_for_load_state("domcontentloaded")
+    expect(tab.locator("html")).to_have_class(re.compile(r"\bready\b"))
     check_theme(tab, "light")
     expect(tab.get_by_role("heading", level=1)).to_be_visible()
     assert tab.evaluate("window.opener === null")
