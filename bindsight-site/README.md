@@ -30,4 +30,10 @@ python -B bindsight-site/check_viewer.py --engine webkit
 The same three browsers check an open section index across portrait and
 landscape layouts, a text size change without a viewport resize and a shorter
 desktop side rail. They keep a keyboard selection, inspect the next Tab stop
-and check Escape in the compact menu. These are browser simulations.
+and check Escape in the compact menu.
+
+The welcome links and portfolio footer have a separate keyboard check.
+With forced colors enabled, it follows the focused link through rotation,
+200% text and Shift+Tab. After the visitor presses Home, resizing must leave
+the page at the top without changing focus, URL or history length. These
+checks simulate browser layouts and input.

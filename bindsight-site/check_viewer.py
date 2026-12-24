@@ -684,6 +684,67 @@ def check_focused_resize(page):
     page.emulate_media(forced_colors="none")
 
 
+def check_public_link_focus(page):
+    """A keyboard visitor can keep reading the cover and return link after reflow."""
+    def visible(link, width, height):
+        expect(link).to_be_focused()
+        # Wait for native scrolling, the fixed header and the viewport to settle.
+        assert link.evaluate("""async (el, [width, height]) => {
+            let stable = 0;
+            const bar = document.querySelector('#mw-navigation').shadowRoot.querySelector('.topbar');
+            const limit = performance.now() + 2000;
+            do {
+                await new Promise(requestAnimationFrame);
+                if (el !== document.activeElement || !el.matches(':focus-visible')) return false;
+                const r = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                const fits = innerWidth === width && innerHeight === height && el.contains(hit) &&
+                    r.top >= bar.getBoundingClientRect().bottom + 7 && r.bottom <= height - 7;
+                stable = fits ? stable + 1 : 0;
+                if (stable === 3) return true;
+            } while (performance.now() < limit);
+            return false;
+        }""", [width, height]), f"Focused {link} obscured at {width} × {height}"
+
+    page.emulate_media(forced_colors="active")
+    for footer in (False, True):
+        width, height = (390, 844) if footer else (320, 568)
+        page.set_viewport_size({"width": width, "height": height})
+        url = ORIGIN + f"/?theme=dark&return={int(footer)}"
+        page.goto(url)
+        page.evaluate("document.fonts.ready")
+        history_size = page.evaluate("history.length")
+        link = page.locator(".folio-evidence")
+        tab_to(page, link)
+        if footer:
+            link = page.locator('.mw-end [data-chapter="projects"]')
+            tab_to(page, link)
+            expect(link).to_have_attribute("href", "https://mikhaeelwahba.vercel.app/?theme=dark#projects")
+        visible(link, width, height)
+        page.set_viewport_size({"width": height, "height": width})
+        visible(link, height, width)
+        page.add_style_tag(content="html {font-size:200% !important}")
+        expect(page.locator("html")).to_have_css("font-size", "32px")
+        visible(link, height, width)
+        page.keyboard.press("Shift+Tab")
+        previous = page.locator('.mw-end [data-chapter="research"]' if footer else ".folio-continue")
+        visible(previous, height, width)
+        # A deliberate trip to the top must survive another layout change.
+        page.keyboard.press("Home")
+        assert page.evaluate("""async () => {
+            const limit = performance.now() + 3000;
+            while (scrollY && performance.now() < limit) await new Promise(requestAnimationFrame);
+            return !scrollY;
+        }""")
+        page.set_viewport_size({"width": height, "height": width + 10})
+        page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        assert page.evaluate("scrollY") == 0
+        expect(previous).to_be_focused()
+        expect(page).to_have_url(url)
+        assert page.evaluate("history.length") == history_size
+    page.emulate_media(forced_colors="none")
+
+
 def check_section_contrast(page):
     """The location marker must survive palette changes, zoom and Back."""
     def marker(container, section, high_contrast):
@@ -774,8 +835,8 @@ def run(folder, engine):
                 check_menu, check_responsive_focus, check_interrupted_navigation,
                 check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
                 check_retry_focus, check_cover_spacing, check_basic_links, check_brand_spacing, check_reflow,
-                check_short_screen, check_focused_resize, check_section_contrast,
-            ) if engine == "chromium" else (check_short_screen, check_focused_resize)
+                check_short_screen, check_focused_resize, check_public_link_focus, check_section_contrast,
+            ) if engine == "chromium" else (check_short_screen, check_focused_resize, check_public_link_focus)
             for check in checks:
                 check(page)
                 print(f"{check.__name__} passed")
