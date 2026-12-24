@@ -217,7 +217,8 @@ def check_draft_limits(page, original):
     data = json.loads(raw)
     assert data["editing"] == 0 and data["rows"] == [original]
     assert data["draft"]["observed"] == full and data["draft"]["source_url"] == address
-    assert json.loads(download(page, "Share copy", "-entries.json"))["rows"] == [original]
+    with confirm_once(page, "Export the recorded version"):
+        assert json.loads(download(page, "Share copy", "-entries.json"))["rows"] == [original]
     # Limits still apply to complete records, including records in imports.
     invalid = dict(data, rows=[dict(original, observed=full)])
     restore(page, json.dumps(invalid).encode())
@@ -288,7 +289,8 @@ def check_notes(page):
         "format": "review-notebook-v1", "rows": [original], "editing": 0, "draft": draft,
     }
     # An unfinished edit belongs to the JSON backup only.
-    check_csv(page, original)
+    with confirm_once(page, "Export the recorded version"):
+        check_csv(page, original)
     damaged = dict(backup, rows=[dict(original, source_url="http://example.invalid/")])
     for invalid in (raw[:-1], json.dumps(damaged).encode()):
         restore(page, invalid)
@@ -387,7 +389,8 @@ def check_exchange(page):
     assert json.loads(question) == dict(before, editing=None, rows=[], draft={
         **blank, **{key: row[key] for key in public}
     })
-    share = download(page, "Share copy", "-entries.json")
+    with confirm_once(page, "Export the recorded version"):
+        share = download(page, "Share copy", "-entries.json")
     assert json.loads(share) == dict(before, editing=None, draft=blank)
 
     def open_question(raw):
@@ -403,7 +406,9 @@ def check_exchange(page):
     contaminated["draft"]["expected"] = "This should never be imported."
     open_question(json.dumps(contaminated).encode())
     expect(notice).to_contain_text("Could not open this question")
-    open_question(question)  # Playwright dismisses the replace-draft prompt by default.
+    with confirm_once(page, "Replace your current draft", accept=False):
+        open_question(question)
+    expect(notice).to_contain_text("Open canceled")
     assert json.loads(download(page, "Save backup", ".json")) == before
     with confirm_once(page, "Replace your current draft"):
         open_question(question)
@@ -436,8 +441,10 @@ def check_exchange(page):
     expect(notice).to_contain_text("no completed entries")
     expect(groups).to_have_attribute("data-status", "conflict")
     assert json.loads(download(page, "Save backup", ".json")) == before
-    assert json.loads(download(page, "Share copy", "-entries.json")) == json.loads(share)
-    check_csv(page, row)
+    with confirm_once(page, "Export the recorded version"):
+        assert json.loads(download(page, "Share copy", "-entries.json")) == json.loads(share)
+    with confirm_once(page, "Export the recorded version"):
+        check_csv(page, row)
 
     # Check ambiguity, revision and missing records, including page boundaries.
     def rows_file(entries):
@@ -451,6 +458,8 @@ def check_exchange(page):
     expect(groups).to_have_attribute("data-status", "version")
     compare(page, rows_file([dict(row, decision="unverified")]))
     expect(groups).to_have_attribute("data-status", "unverified")
+    expect(page.locator("#comparison-summary")).to_contain_text("No comparable findings")
+    expect(page.locator("#comparison-filter option[value=observed]")).to_have_count(0)
     compare(page, rows_file([dict(row, check_type="other")]))
     expect(groups).to_have_attribute("data-status", "changed")
     compare(page, rows_file([dict(row, source_location=f"Other {n}") for n in range(20)]))
@@ -480,8 +489,13 @@ def check_exchange(page):
     check_layout(page, text_size="16px" if small_screen else None)
     compare(page, share)
     expect(groups).to_have_attribute("data-status", "same")
+    identical = page.locator("#comparison-identical")
+    expect(identical).to_be_visible()
+    expect(identical).to_contain_text("The completed entries are identical")
+    expect(identical).to_contain_text("independent")
     page.get_by_role("button", name="Update entry", exact=True).click()
     expect(groups).to_have_attribute("data-status", "changed")
+    expect(identical).to_be_hidden()
     page.locator("#close-comparison").click()
     expect(panel).to_be_hidden()
     expect(groups).to_have_count(0)
@@ -498,6 +512,112 @@ def check_exchange(page):
         restore(page, share)
     expect(page.locator("#count")).to_have_text("1")
     expect(page.locator("#draft")).to_be_empty()
+
+
+def check_transit_exchange(page):
+    """Decisions are relative to expectations. Compare the observed text separately."""
+    blank = dict.fromkeys(ENTRY, "")
+    packet = dict(format="review-notebook-v1", rows=[], editing=None, draft=blank)
+    base = dict(
+        project="Fictional transit", source_url="https://example.invalid/transit",
+        source_revision="R1", source_location="Monday timetable", check_type="comparison",
+        reviewed_utc="2026-12-22T12:00:00.000Z", reviewer_or_role="Timetable desk",
+        expected="08:00", observed="08:00", decision="matches",
+        limitations="Monday only", next_step="Check the weekend timetable",
+    )
+    rows = [dict(base, claim_or_question=f"First departure from {stop}?")
+            for stop in ("Oak", "Fir", "Pine", "Elm", "Ash", "Willow")]
+    rows[1].update(observed="08:01", decision="differs")
+    local = dict(packet, rows=rows, editing=0, draft=dict(blank, observed="Unfinished Oak edit"))
+    with confirm_once(page, "Replace the entries"):
+        restore(page, json.dumps(local).encode())
+    expect(page.locator("#count")).to_have_text("6")
+    peer = [dict(row, reviewer_or_role="Station desk", observed="08:02", decision="differs")
+            for row in rows]
+    peer[0].update(expected="08:05", observed="08:00")  # Same time, opposite decisions.
+    # Fir records different times despite both finding a departure later than expected.
+    # Pine differs on both axes. Unverified, stale and ambiguous pairs must not count.
+    peer[3].update(decision="unverified")
+    peer[4].update(source_revision="R2")
+    peer.append(dict(peer[5]))
+    compare(page, json.dumps(dict(packet, rows=peer)).encode())
+    summary = page.locator("#comparison-summary")
+    expect(summary).to_contain_text("3 comparable pairs")
+    expect(summary).to_contain_text("Different decisions: 2")
+    expect(summary).to_contain_text("Different observations: 2")
+    expect(page.locator("#comparison-identical")).to_be_hidden()
+    select = page.locator("#comparison-filter")
+    groups = page.locator("#comparison-list > details")
+    expect(groups.nth(0).locator(".comparison-flag")).to_have_text("Different decisions")
+    expect(groups.nth(1).locator(".comparison-flag")).to_contain_text("Different observations")
+    expect(groups.nth(2).locator(".comparison-flag")).to_have_text("Different decisions · Different observations")
+    for key, label, indexes in (("conflict", "Different decisions", (0, 2)),
+                                ("observed", "Different observations", (1, 2))):
+        expect(select.locator(f"option[value={key}]")).to_have_text(label + " (2)")
+        select.select_option(key)
+        expect(groups.locator("summary bdi")).to_have_text([rows[i]["claim_or_question"] for i in indexes])
+        first = groups.first
+        first.locator("summary").click()
+        for field in ("expected", "observed", "decision"):
+            cells = first.locator(f"[data-field={field}]")
+            expect(cells).to_have_text([rows[indexes[0]][field], peer[indexes[0]][field]])
+        check_layout(page)
+
+    # Cancel a second comparison and decline replacing the notebook while filtered.
+    with page.expect_file_chooser() as chooser:
+        page.locator("#compare").click()
+    chooser.value.set_files([])
+    expect(page.locator("#compare")).to_be_enabled()
+    expect(select).to_have_value("observed")
+    with confirm_once(page, "Replace the entries", accept=False):
+        restore(page, json.dumps(dict(packet, rows=[rows[1]])).encode())
+    expect(page.locator("#notice")).to_contain_text("Open canceled")
+    expect(select).to_have_value("observed")
+    expect(groups).to_have_count(2)
+
+    # Select by claim, not DOM position. The most recent entry is listed first.
+    page.locator("#list summary").filter(has_text=rows[0]["claim_or_question"]).click()
+    with confirm_once(page, "Export the recorded version"):
+        finding = download(page, "Export this finding", "-finding.json")
+    assert json.loads(finding) == dict(packet, rows=[rows[0]])
+    assert json.loads(download(page, "Save backup", ".json")) == local
+    warning = page.locator("#export-warning")
+    expect(warning).to_contain_text("Editing entry 1")
+    with confirm_once(page, "Export the recorded version", accept=False):
+        page.get_by_role("button", name="Export question", exact=True).click()
+    expect(page.locator("#notice")).to_contain_text("Export canceled")
+    with confirm_once(page, "Discard these edits"):
+        page.locator("#cancel").click()
+    expect(warning).to_be_hidden()
+    item = page.locator("#list li").filter(has_text=rows[0]["claim_or_question"])
+    if not item.locator("details").evaluate("d => d.open"):
+        item.locator("summary").click()
+    item.get_by_role("button", name="Edit", exact=True).click()
+    page.locator("[name=reviewer_or_role]").fill("")
+    expect(warning).to_contain_text("including any text you removed")
+    saved_edit = download(page, "Save backup", ".json")
+    with confirm_once(page, "Replace the entries"):
+        restore(page, saved_edit)
+    expect(warning).to_be_visible()
+    item.locator("summary").click()
+    received = []
+    def track(item):
+        received.append(item)
+    page.on("download", track)
+    try:
+        with confirm_once(page, "Export the recorded version", accept=False):
+            item.get_by_role("button", name="Export this finding").click()
+        expect(page.locator("#notice")).to_contain_text("Export canceled")
+        assert not received
+    finally:
+        page.remove_listener("download", track)
+    page.locator("#record").click()
+    expect(warning).to_be_hidden()
+    item.locator("summary").click()
+    redacted = download(page, "Export this finding", "-finding.json")
+    result, = json.loads(redacted)["rows"]
+    assert result == dict(rows[0], reviewed_utc=result["reviewed_utc"], reviewer_or_role="")
+    assert b"Timetable desk" not in redacted
 
 
 def check_table_starters(page):
@@ -566,7 +686,8 @@ def check_table_starters(page):
     with confirm_once(page, "Replace the project"):
         starter.select_option("weights")
     expect(claim).to_have_value(saved["rows"][0]["claim_or_question"])
-    assert json.loads(download(page, "Share copy", "-entries.json")) == saved
+    with confirm_once(page, "Export the recorded version"):
+        assert json.loads(download(page, "Share copy", "-entries.json")) == saved
     with confirm_once(page, "Discard these edits"):
         page.locator("#cancel").click()
 
@@ -672,6 +793,7 @@ def check_review(page: Page, url: str) -> None:
         check_notes(page)
         check_exchange(page)
         check_table_starters(page)
+        check_transit_exchange(page)
         expect(page).to_have_url(url + "review.html")
         assert page.context.pages == pages
         assert page.evaluate("""() => [localStorage, sessionStorage].every(storage =>

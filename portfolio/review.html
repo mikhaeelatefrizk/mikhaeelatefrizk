@@ -38,7 +38,7 @@
         <button id="backup" type="button" class="primary" disabled>Save backup</button>
         <button id="verify" type="button" aria-describedby="verify-note" disabled>Verify backup</button>
         <button id="restore" type="button" disabled>Open backup</button>
-        <button id="compare" type="button" aria-describedby="compare-note" disabled>Compare backup</button>
+        <button id="compare" type="button" aria-describedby="compare-note export-warning" disabled>Compare backup</button>
         <button id="question" type="button" aria-describedby="compare-note" disabled>Open question</button>
         <input type="file" accept=".json,application/json" id="question-file" hidden>
         <input type="file" accept=".json,application/json" id="verify-file" hidden>
@@ -52,22 +52,24 @@
   <div id="notice" role="status" tabindex="-1" aria-atomic="true"></div>
   <section id="comparison" aria-labelledby="comparison-title" hidden>
     <div class="head">
-      <h2 id="comparison-title" tabindex="-1" aria-describedby="comparison-summary">Compare notebooks</h2>
+      <h2 id="comparison-title" tabindex="-1" aria-describedby="comparison-summary comparison-identical">Compare notebooks</h2>
       <button type="button" id="close-comparison">Close comparison</button>
     </div>
     <p id="comparison-summary"></p>
-    <p class="comparison-help">Only completed entries appear. The second file is read-only and stays out of your exports. Neither file is changed.</p>
+    <p class="comparison-help" id="comparison-identical" hidden></p>
+    <p class="comparison-help">Each decision refers to that reviewer’s own expectation. Two people can both choose Matches and report different results. Compare their observations and expectations together.</p>
     <details class="comparison-help">
       <summary>How are entries paired?</summary>
       <p>The project, URL, location and claim must match exactly, including case and spacing.
         We pair unique entries at the same version first. If one entry remains on each side,
         we show their different versions. Duplicate or competing candidates stay unpaired.</p>
-      <p>Comparable pairs have the same version and two explicit findings. A conflict means
-        one reviewer chose Matches and the other chose Differs. The unverified filter
-        includes any group with an unverified entry.</p>
-      <p>We also compare check types, expectations, observations, limits and next steps.
-        Reviewer roles and timestamps are shown separately. Matching answers cannot establish
-        independent verification.</p>
+      <p>We count only unique pairs at the same version where both reviewers chose Matches or Differs.
+        <strong>Different decisions</strong> counts pairs with one of each. <strong>Different observations</strong>
+        counts any change in the text, even a space. A pair can count in both groups.</p>
+      <p>Choose <strong>Different answers</strong> for pairs with the same decision but different check types,
+        expectations, observations, limits or next steps. Unverified shows every group with an unverified entry.
+        Roles and timestamps appear separately. Matching answers cannot establish independent review.</p>
+      <p>The second file is read-only. Keep it separately. Your exports exclude that file and both drafts stay out of this comparison.</p>
     </details>
     <div class="comparison-tools">
       <label>Show <select id="comparison-filter" aria-controls="comparison-list"></select></label>
@@ -125,13 +127,14 @@
             <option value="integrity">Checked a file</option>
             <option value="other">Other</option>
           </select></label>
-          <label>Finding<select name="decision" required>
+          <label>Finding<select name="decision" required aria-describedby="decision-help">
             <option value="">Choose a finding…</option>
             <option value="matches">Matches</option>
             <option value="differs">Differs</option>
             <option value="unverified">Unverified</option>
           </select></label>
         </div>
+        <p class="comparison-help" id="decision-help">Compare your observation with your own expectation. Choose Unverified if you cannot tell.</p>
         <label>What limits this check?<textarea name="limitations" required data-limit="3000" rows="2" dir="auto"></textarea></label>
         <label>What should someone check next?<textarea name="next_step" required data-limit="3000" rows="2" dir="auto"></textarea></label>
         <label>Reviewer role <span>Optional</span><input name="reviewer_or_role" data-limit="120" dir="auto"></label>
@@ -146,12 +149,13 @@
       <div class="head">
         <h2 id="records-title" tabindex="-1">Your entries</h2>
         <div class="actions">
-          <button type="button" id="csv" disabled>Export CSV</button>
-          <button type="button" id="share" aria-describedby="exchange-note" disabled>Share copy</button>
+          <button type="button" id="csv" aria-describedby="export-warning" disabled>Export CSV</button>
+          <button type="button" id="share" aria-describedby="export-warning exchange-note" disabled>Share copy</button>
         </div>
       </div>
+      <p id="export-warning" hidden></p>
       <p id="summary">Your first entry will appear here.</p>
-      <p class="fine" id="exchange-note">For an independent check, expand an entry and choose <strong>Export question</strong> to leave out your answers. <strong>Share copy</strong> downloads all completed entries with notes and roles, without your draft. Files are unencrypted. Check them before sharing.</p>
+      <p class="fine" id="exchange-note">Expand an entry. <strong>Export question</strong> leaves out your answers. <strong>Export this finding</strong> downloads one recorded entry. <strong>Share copy</strong> downloads all completed entries. Findings include notes and roles. These files exclude your draft and are unencrypted. Check them before sharing.</p>
       <ol id="list"></ol>
       <p class="fine">CSV contains completed entries only. Use a JSON backup to reopen the notebook. A notebook holds up to 1,000 entries or 4 MiB of records, whichever comes first.</p>
       <a href="https://github.com/mikhaeelatefrizk/mikhaeelatefrizk/blob/main/RESEARCH.md" target="_blank" rel="noopener noreferrer">Researcher’s guide <span aria-hidden="true">↗</span></a>
