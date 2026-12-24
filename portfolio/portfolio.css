@@ -2398,3 +2398,7 @@ a.pj-open:is(:hover, :focus-visible) {
     .hero h1 { font-size: 7vw; }
   }
 }
+
+/* The research pages use a full-width header instead of the home page side rail. */
+body > .folio.shell, body > .folio ~ main.shell { padding-inline: var(--shell-pad); }
+.folio #back span:first-child { margin-inline-end: .25em; }

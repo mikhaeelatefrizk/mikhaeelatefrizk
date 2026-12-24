@@ -142,7 +142,10 @@ jobs:
         working-directory: portfolio
         run: |
           set -euo pipefail
-          for name in index.html portfolio.css portfolio.js theme.js; do
+          for name in index.html portfolio.css portfolio.js theme.js sitemap.xml \
+            estimates.html estimates.css estimates.js estimates-data.js \
+            influence.html influence.css influence.js influence-data.js \
+            review.html review.css review.js review-compare.js; do
             path="$name"
             [[ "$name" != index.html ]] || path=""
             for attempt in 1 2 3 4 5; do

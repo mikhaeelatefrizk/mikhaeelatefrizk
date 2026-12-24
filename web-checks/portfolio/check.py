@@ -16,6 +16,8 @@ from playwright.sync_api import sync_playwright
 
 from build_estimates import check_snapshot
 from estimates_check import check_estimates
+from build_influence import check_influence_data
+from influence_check import check_influence
 from review_check import check_review
 
 ROOT = Path(__file__).resolve().parents[2] / "portfolio"
@@ -28,6 +30,7 @@ def require(ok, label):
 
 def check_files():
     check_snapshot()
+    check_influence_data()
     subprocess.run(["node", "--test", str(Path(__file__).with_name("review_compare.test.js"))], check=True)
     digest = hashlib.sha256()
     for path in sorted(ROOT.rglob("*")):
@@ -106,6 +109,9 @@ def check_browser(headers):
                         target = (ROOT / unquote(urlsplit(link).path).lstrip("/")).resolve()
                         require(target.is_relative_to(ROOT) and target.exists(), f"Missing local link: {link}")
                 explorer = page.get_by_role("link", name="Explore confidence intervals", exact=True)
+                influence = page.get_by_role("link", name="Omit one study at a time", exact=True)
+                require(influence.is_visible() and influence.get_attribute("href") == url + "influence.html?theme=light",
+                        "Missing study influence link or initial theme")
                 require(explorer.is_visible() and explorer.get_attribute("href") == url + "estimates.html?theme=light",
                         "Missing explorer or initial theme")
                 notebook = page.get_by_role("link", name="Open review notebook", exact=True)
@@ -122,6 +128,7 @@ def check_browser(headers):
                 page.locator(".theme-switch:visible").first.click()
                 require(page.locator("html").get_attribute("data-theme") == "dark", "Theme did not change")
                 require(notebook.get_attribute("href") == url + "review.html?theme=dark", "Notebook theme handoff")
+                require(influence.get_attribute("href") == url + "influence.html?theme=dark", "Study influence theme handoff")
                 require(explorer.get_attribute("href") == url + "estimates.html?theme=dark", "Explorer theme handoff")
                 if width < 500:
                     page.locator("#open-index").click()
@@ -148,6 +155,8 @@ def check_browser(headers):
                     sheet.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
                     check_estimates(sheet, url)
                     print(f"Interval explorer {width}x{height} passed")
+                    check_influence(sheet, url)
+                    print(f"Study influence {width}x{height} passed")
                     check_review(sheet, url)
                     require(not failures, "; ".join(failures))
                     print(f"Review notebook {width}x{height} passed")
