@@ -426,6 +426,52 @@ document.addEventListener('DOMContentLoaded', () => {
   sync();
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['lang','data-theme']});
 
+  if (isRelay && window.CSS?.supports('selector(:focus-visible)')) {
+    // These keyboard stops live in the document, outside the scrolling index.
+    // A rotation or larger text can move them without another focus event.
+    let link = null;
+    function revealLink() {
+      if (!link || link !== document.activeElement || !link.getClientRects().length ||
+          !link.matches(':focus-visible') || root.classList.contains('mw-index-open')) return;
+      const bar = navHost?.shadowRoot?.querySelector('.topbar');
+      const top = (bar?.getBoundingClientRect().bottom || 0) + 9;
+      const bottom = innerHeight - 9;
+      const box = link.getBoundingClientRect();
+      if (box.top < top || box.height > bottom - top) {
+        window.scrollBy({top:Math.floor(box.top - top),behavior:'instant'});
+      } else if (box.bottom > bottom) {
+        window.scrollBy({top:Math.ceil(box.bottom - bottom),behavior:'instant'});
+      }
+    }
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(revealLink) : null;
+    function stopFollowing() {
+      link = null;
+      observer?.disconnect();
+    }
+    document.addEventListener('focusin', event => {
+      const item = event.target;
+      if (!item.matches('.mw-plate .folio-actions a, .mw-end a') || !item.matches(':focus-visible')) return;
+      link = item;
+      observer?.observe(item);
+      observer?.observe(plate);
+      observer?.observe(end);
+      requestAnimationFrame(revealLink);
+    });
+    document.addEventListener('focusout', event => {
+      if (event.target === link) stopFollowing();
+    });
+    addEventListener('resize', () => { if (link) requestAnimationFrame(revealLink); });
+    // After the reader scrolls away, wait for another keyboard focus change.
+    for (const type of ['wheel','pointerdown','touchstart']) {
+      addEventListener(type, stopFollowing, {passive:true});
+    }
+    addEventListener('keydown', event => {
+      if (link && ['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(event.key)) {
+        stopFollowing();
+      }
+    });
+  }
+
   let pending=false;
   function refresh(){
     pending=false;
