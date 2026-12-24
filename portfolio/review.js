@@ -173,8 +173,11 @@
   });
   el("starter").onchange = event => {
     const key = event.target.value;
-    const source = sources[key];
     event.target.value = "";
+    startFromSource(key, true);
+  };
+  function startFromSource(key, focusField) {
+    const source = sources[key];
     if (!source) return;
     const keepNotes = names.some(k => !sourceFields.includes(k) &&
       !(k === "claim_or_question" && suggestedQuestion) && input(k).value);
@@ -195,8 +198,8 @@
     refreshLink();
     changed();
     if (keepNotes) announce("Check your existing notes and question against the selected source before recording.", false);
-    input("source_location").focus();
-  };
+    if (focusField) input("source_location").focus();
+  }
   const state = () => ({format, rows, editing, draft: readDraft()});
   const encode = value => new Blob([JSON.stringify(value)], {type: "application/json"});
   const exact = (obj, keys) => !!obj && typeof obj === "object" && !Array.isArray(obj) &&
@@ -872,11 +875,33 @@
   // A shared exercise links to one built-in question. Never read free text
   // or a destination from the URL, or replace an existing draft on navigation.
   if (location.hash === "#try-bindsight" && el("backup").disabled) {
-    const starter = el("starter");
-    starter.value = "welcome";
-    starter.dispatchEvent(new Event("change"));
+    // A shared link must not open a keyboard or scroll to a field on the way in.
+    startFromSource("welcome", false);
     hasChanges = false;
     update();
-    announce("Bindsight practice. Write your expectation first, then use View source to visit the welcome page. No answer has been filled in.");
+    announce("Bindsight practice. Write your expectation first, then use View source to visit the welcome page. No answer has been filled in.", false);
+    const notice = el("notice");
+    notice.focus({preventScroll: true});
+    function positionInstructions() {
+      const box = notice.getBoundingClientRect();
+      // Start at the first line when enlarged text needs more than one screen.
+      const gap = Math.max(0, (innerHeight - box.height) / 2);
+      window.scrollBy({top: box.top - gap, behavior: "instant"});
+    }
+    positionInstructions();
+    // Loading the typefaces can reflow the whole header. Never pull a reader
+    // back after they start interacting, even if the fonts arrive much later.
+    if (document.fonts && document.fonts.status === "loading") {
+      const pending = new AbortController();
+      for (const type of ["pointerdown", "touchstart", "wheel", "keydown", "blur", "hashchange"]) {
+        window.addEventListener(type, () => pending.abort(),
+          {signal: pending.signal, passive: true, capture: true});
+      }
+      document.fonts.ready.then(() => {
+        if (!pending.signal.aborted && document.activeElement === notice &&
+            location.hash === "#try-bindsight") positionInstructions();
+        pending.abort();
+      });
+    }
   }
 })();

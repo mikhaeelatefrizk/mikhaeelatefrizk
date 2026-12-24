@@ -866,11 +866,31 @@ def check_welcome_exercise(page, url):
     guide = (Path(__file__).resolve().parents[2] / "RESEARCH.md").read_text(encoding="utf-8")
     assert "https://mikhaeelwahba.vercel.app/" + link in guide
     pages = page.context.pages
+    # Focusing a text field during startup can open a software keyboard and
+    # leave an earlier smooth scroll running after the notice gains focus.
+    page.add_init_script("""if (location.hash === '#try-bindsight') {
+        window.exerciseFocus = [];
+        document.addEventListener('focusin', event => {
+            window.exerciseFocus.push(event.target.id || event.target.tagName);
+        });
+    }""")
     response = page.goto(url + link)
     assert response and response.ok
     expect(page.locator("#notice")).to_contain_text("Bindsight practice")
     expect(page.locator("#notice")).to_be_focused()
+    assert page.evaluate("window.exerciseFocus") == ["notice"]
+    page.evaluate("document.fonts.ready")
+    expect(page.locator("#notice")).to_be_in_viewport(ratio=1)
     expect(page.locator("#visit")).to_have_attribute("href", SOURCES["welcome"])
+    # The next stop after the address must be its link, even where WebKit
+    # normally skips anchors. Tab must never open the external source.
+    address = page.locator('[name="source_url"]')
+    address.focus()
+    page.keyboard.press("Tab")
+    expect(page.locator("#visit")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(address).to_be_focused()
+    assert page.context.pages == pages
     starter = json.loads(download(page, "Save backup", ".json"))
     blank = dict.fromkeys(ENTRY, "")
     question = 'At your usual text size and again at 200%, what can you read on the welcome screen? Try opening the menu, visiting a section, then returning. Record any cropping or overlaps, your device and browser, and how you changed the text size.'
