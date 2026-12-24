@@ -152,6 +152,7 @@
     el("view-url").value = "https://mikhaeelwahba.vercel.app/sources.html" + fragment(values);
   }
   function restore() {
+    el("address-warning").hidden = true;
     const hash = location.hash;
     const query = new URLSearchParams(hash.slice(1));
     const values = params.map(key => query.get(key));
@@ -164,8 +165,10 @@
   function change() {
     el("view-warning").hidden = true;
     render();
-    // The share field stays current even if the browser throttles address changes.
-    try { history.replaceState(history.state, "", location.pathname + fragment(selected())); } catch {}
+    // Some browsers ignore frequent writes without throwing. Verify the resulting address.
+    const hash = fragment(selected());
+    try { history.replaceState(history.state, "", location.pathname + hash); } catch {}
+    el("address-warning").hidden = location.hash === hash && !location.search;
   }
   function start() {
     indexRows(window.reviewSources);
@@ -178,7 +181,7 @@
     el("select-link").onclick = () => { el("view-url").focus(); el("view-url").select(); };
     restore();
     addEventListener("hashchange", () => {
-      if (location.hash !== "#guide" && location.hash !== "#main") restore();
+      if (!["#guide", "#main", "#view-url"].includes(location.hash)) restore();
     });
     el("results").hidden = false;
     el("sources").hidden = false;

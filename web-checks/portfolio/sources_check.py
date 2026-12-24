@@ -58,7 +58,8 @@ GRID = r"""
         studies.forEach((id,i)=>{el(id).checked=settings[4][i]==='1'});
         el('interval').dispatchEvent(new Event("change", {bubbles:true}));
         check(el('view-url').value===publicUrl+hash && el('view-warning').hidden, "share");
-        check(location.hash===hash && !location.search && history.length===initial, "history");
+        check(location.hash===hash && !location.search && el('address-warning').hidden, "address "+location.hash);
+        check(history.length===initial, "history length "+initial+" to "+history.length);
         const rows=el('chart').querySelectorAll(':scope > li'), values=el('values').children;
         check(rows.length===2 && values.length===2, "row count");
         records.forEach(([count,exact,zero],i)=>{
@@ -148,7 +149,7 @@ def invalid_data(page, url, snapshot):
             page.unroute(script, intercept)
 
 
-def exercise(page, url):
+def exercise(page, url, guard):
     base = url + "sources.html"
     assert page.goto(base+"?theme=dark").ok
     expect(page.locator("#results")).to_be_visible()
@@ -232,14 +233,44 @@ def exercise(page, url):
     page.locator("#reset").press("Enter")
     expect(link).to_have_value(PUBLIC+fragment(revision, DEFAULT))
     expect(page.locator("#small-study-note")).to_be_visible()
-    # One change event per view, in batches below WebKit's history update limit.
+    # The share field must remain useful when a browser refuses address changes.
+    for failure in ("silent", "throw"):
+        page.evaluate("""mode => {
+            history.replaceState = () => {
+                if (mode === 'throw') throw new DOMException('Limited', 'SecurityError');
+            };
+        }""", failure)
+        page.locator("#niles2015").press("Space")
+        expect(page.locator("#address-warning")).to_be_visible()
+        current = PUBLIC + fragment(revision, (*DEFAULT[:4], "101"))
+        expect(link).to_have_value(current)
+        page.locator("#address-warning a").click()
+        expect(page).to_have_url(base+"#view-url")
+        expect(link).to_have_value(current)
+        expect(warning).to_be_hidden()
+        page.evaluate("delete history.replaceState")
+        page.locator("#reset").press("Enter")
+        expect(page.locator("#address-warning")).to_be_hidden()
+        expect(link).to_have_value(PUBLIC+fragment(revision, DEFAULT))
+        expect(page).to_have_url(base+fragment(revision, DEFAULT))
+    # Give each burst a fresh session history. Reusing one tab lets pending
+    # navigations from a prior batch change the initial length in Firefox.
     matrix = list(cases(snapshot))
     count = tiny = 0
     for offset in range(0, len(matrix), 72):
-        assert page.goto(base+"?theme=light").ok
-        expect(page.locator("#results")).to_be_visible()
-        n, small = page.evaluate(GRID, dict(cases=matrix[offset:offset+72], controls=CONTROLS,
-                                          studies=STUDIES, publicUrl=PUBLIC))
+        batch = page.context.new_page()
+        errors = []
+        try:
+            batch.route("**/*", guard)
+            batch.on("pageerror", lambda error: errors.append(str(error)))
+            assert batch.goto(base+"?theme=light").ok
+            expect(batch.locator("#results")).to_be_visible()
+            assert batch.evaluate("window.reviewSources") == snapshot
+            n, small = batch.evaluate(GRID, dict(cases=matrix[offset:offset+72], controls=CONTROLS,
+                                                studies=STUDIES, publicUrl=PUBLIC))
+            assert not errors, errors
+        finally:
+            batch.close()
         count += n
         tiny += small
     assert count == 1728 and tiny > 0 and page.evaluate("window.reviewSources") == snapshot
@@ -266,7 +297,7 @@ def check_sources(page: Page, url: str) -> None:
 
     page.route("**/*", guard)
     try:
-        exercise(page, url)
+        exercise(page, url, guard)
         assert not unexpected and page.context.pages == pages, unexpected
     finally:
         page.unroute("**/*", guard)
