@@ -200,8 +200,18 @@ def test_example_outage_explicit_theme_without_storage(page):
     visit(page, "/guide.html")
     button(page, "Dark theme. Switch to light theme").click()
     check_theme(page, "light")
-    page.reload(wait_until="domcontentloaded")
+    response = page.reload(wait_until="domcontentloaded")
+    assert response and response.ok
     check_theme(page, "light")
+    # Navigating immediately after reload can cancel the guide's font requests.
+    # Require both real faces to load. The request failure guard stays active.
+    loaded = page.evaluate("""async () => {
+      const families = ['Newsreader', 'Hanken Grotesk'];
+      const faces = await Promise.all(families.map(f => document.fonts.load('16px "' + f + '"')));
+      await document.fonts.ready;
+      return faces.map(group => group.length > 0 && group.every(font => font.status === 'loaded'));
+    }""")
+    assert loaded == [True, True]
     page.get_by_role("link", name=re.compile("^Open workbench")).click()
     expect(page).to_have_url(f"{DNASE}/?theme=light#workbench")
     check_outage(page)
