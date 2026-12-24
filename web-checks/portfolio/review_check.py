@@ -6,6 +6,7 @@ import json
 import re
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 from playwright.sync_api import Page, expect
@@ -514,6 +515,153 @@ def check_exchange(page):
     expect(page.locator("#draft")).to_be_empty()
 
 
+def check_resolution_log(page, local, peer):
+    """Two reviewers' saved answers stay intact while a separate log tracks follow-up."""
+    panel = page.locator("#comparison")
+    filters = panel.locator("#comparison-filter")
+    groups = panel.locator("#comparison-list > details")
+    close = panel.locator("#close-comparison")
+    reminder = panel.locator("#log-reminder")
+    message = panel.locator("#log-message")
+    count = panel.locator("#log-count[role=status]")
+    discard = "Discard the changes in your resolution log?"
+    follow_up = "Check the weekday key.\nراجع جدول يوم الاثنين."
+    settled = "The desk used a different timetable."
+
+    def encode(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+
+    def fingerprint(rows):
+        return sha256(encode([[row[k] for k in COLUMNS] for row in rows])).hexdigest()
+
+    def log_file(payload):
+        return encode(dict(payload, checksum=sha256(encode(payload)).hexdigest()))
+
+    def open_log(raw):
+        with page.expect_file_chooser() as chooser:
+            panel.get_by_role("button", name="Open log", exact=True).click()
+        assert chooser.value.element.get_attribute("id") == "log-file"
+        chooser.value.set_files({"name": "transit-resolutions.json", "mimeType": "application/json", "buffer": raw})
+        expect(panel.locator("#open-log")).to_be_enabled()
+
+    def fields(index):
+        group = groups.nth(index)
+        if not group.evaluate("el => el.open"):
+            group.locator("summary").first.click()
+        return group.locator(".resolution select"), group.locator(".resolution textarea")
+
+    # The first visible group is Fir (#2). Filtering must not redirect it to Oak (#1).
+    expect(filters).to_have_value("observed")
+    expect(count).to_have_text("0 of 6 groups resolved · 0 flagged for recheck")
+    state, reason = fields(0)
+    expect(state).to_have_value("open")
+    expect(state).to_have_accessible_name("Review outcome")
+    expect(reason).to_have_accessible_name("Reason, evidence or next step")
+    state.select_option("recheck")
+    reason.fill(follow_up)
+    expect(reminder).to_be_visible()
+    filters.select_option("conflict")
+    state, reason = fields(0)
+    expect(reason).to_have_value("")
+    state.select_option("resolved")
+    expect(count).to_have_text("0 of 6 groups resolved · 1 flagged for recheck · 1 still needs a reason")
+    reason.fill(settled)
+    expect(count).to_have_text("1 of 6 groups resolved · 1 flagged for recheck")
+    check_layout(page)
+
+    # Build the expected file from the fixture, including hidden and ambiguous groups.
+    # Byte equality also rules out any additional source text, roles, answers or drafts.
+    records = [
+        ("conflict", ["decision", "expected"], "resolved", settled),
+        ("changed", ["observed"], "recheck", follow_up),
+        ("conflict", ["decision", "observed"], "open", ""),
+        ("unverified", ["decision", "observed"], "open", ""),
+        ("version", [], "open", ""),
+        ("ambiguous", [], "open", ""),
+    ]
+    expected = dict(format="review-resolutions-v1", here=fingerprint(local["rows"]),
+                    second=fingerprint(peer["rows"]), groups=[
+                        dict(here=[i], second=[i] if i != 6 else [6, 7], status=status,
+                             differences=diff, outcome=outcome, reason=note)
+                        for i, (status, diff, outcome, note) in enumerate(records, 1)
+                    ])
+    raw = download(page, "Save log", "-resolutions.json")
+    assert raw == log_file(expected)
+    assert json.loads(download(page, "Save backup", ".json")) == local
+    # Requesting a download cannot prove it was saved. Closing still requires consent.
+    with confirm_once(page, discard, accept=False):
+        compare(page, encode(dict(peer, rows=peer["rows"][:1])))
+    expect(filters).to_have_value("conflict")
+    expect(groups).to_have_count(2)
+    with confirm_once(page, discard, accept=False):
+        close.click()
+    expect(panel).to_be_visible()
+    expect(reason).to_have_value(settled)
+    open_log(raw)
+    expect(message).to_contain_text("Log verified.")
+    expect(reminder).to_be_hidden()
+
+    # Clearing the last item is also an edit. An old log must not undo it silently.
+    filters.select_option("all")
+    for pos in [0, 1]:
+        choice, note = fields(pos)
+        choice.select_option("open")
+        note.fill("")
+    expect(count).to_have_text("0 of 6 groups resolved · 0 flagged for recheck")
+    with confirm_once(page, "Replace your resolution log with this file?", accept=False):
+        open_log(raw)
+    expect(reminder).to_be_visible()
+    expect(note).to_have_value("")
+    with confirm_once(page, discard):
+        close.click()
+    expect(panel).to_be_hidden()
+
+    # A different private draft must not prevent resumption with the same recorded rows.
+    compare(page, encode(dict(peer, draft=dict(peer["draft"], observed="Later station draft"))))
+    open_log(raw)
+    expect(message).to_contain_text("Log opened.")
+    expect(count).to_have_text("1 of 6 groups resolved · 1 flagged for recheck")
+    state, reason = fields(1)
+    expect(state).to_have_value("recheck")
+    expect(reason).to_have_value(follow_up)
+    new_note = "Check both departure boards."
+    reason.fill(new_note)
+    expect(reminder).to_be_visible()
+    # A fresh checksum over the wrong positions must not make them valid pairings.
+    wrong_pair = json.loads(encode(expected))
+    wrong_pair["groups"][0]["second"] = [2]
+    duplicate = raw.replace(b'"here":', b'"here":[],"here":', 1)
+    assert duplicate != raw and json.loads(duplicate) == json.loads(raw)
+    for damaged in (raw[:-1], raw.replace(b"weekday", b"weekend"), duplicate, raw + b"\n", b"\xef\xbb\xbf" + raw,
+                    raw.replace(b'{"format"', b'{ "format"', 1), log_file(wrong_pair)):
+        open_log(damaged)
+        expect(message).to_contain_text("Could not open this log.")
+        expect(reason).to_have_value(new_note)
+    with confirm_once(page, "Replace your resolution log with this file?", accept=False):
+        open_log(raw)
+    expect(message).to_contain_text("Open canceled.")
+    expect(reason).to_have_value(new_note)
+    expect(reminder).to_be_visible()
+    with confirm_once(page, discard):
+        close.click()
+
+    # One reviewer role changed. Group positions, answers and decisions still coincide.
+    changed = [dict(peer["rows"][0], reviewer_or_role="Evening desk"), *peer["rows"][1:]]
+    compare(page, encode(dict(peer, rows=changed)))
+    state, reason = fields(0)
+    reason.fill(new_note)
+    open_log(raw)
+    expect(message).to_contain_text("Could not open this log.")
+    expect(reason).to_have_value(new_note)
+    expect(state).to_have_value("open")
+    expect(reminder).to_be_visible()
+    assert json.loads(download(page, "Save backup", ".json")) == local
+    with confirm_once(page, discard):
+        close.click()
+    expect(panel).to_be_hidden()
+    expect(groups).to_have_count(0)
+
+
 def check_transit_exchange(page):
     """Decisions are relative to expectations. Compare the observed text separately."""
     blank = dict.fromkeys(ENTRY, "")
@@ -540,7 +688,8 @@ def check_transit_exchange(page):
     peer[3].update(decision="unverified")
     peer[4].update(source_revision="R2")
     peer.append(dict(peer[5]))
-    compare(page, json.dumps(dict(packet, rows=peer)).encode())
+    other = dict(packet, rows=peer, draft=dict(blank, observed="Unfinished station draft"))
+    compare(page, json.dumps(other).encode())
     summary = page.locator("#comparison-summary")
     expect(summary).to_contain_text("3 comparable pairs")
     expect(summary).to_contain_text("Different decisions: 2")
@@ -574,6 +723,7 @@ def check_transit_exchange(page):
     expect(page.locator("#notice")).to_contain_text("Open canceled")
     expect(select).to_have_value("observed")
     expect(groups).to_have_count(2)
+    check_resolution_log(page, local, other)
 
     # Select by claim, not DOM position. The most recent entry is listed first.
     page.locator("#list summary").filter(has_text=rows[0]["claim_or_question"]).click()

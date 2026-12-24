@@ -29,7 +29,7 @@
     intervals: "At r = 0.5 with exposure only and Tabibnia omitted, which DL confidence intervals for the mean include zero? Record the bounds and explain what changes when you switch the interval method.",
     weights: "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"
   };
-  const samples = "9fc369148adb2ce99df6c3564249f5b4896e6010";
+  const samples = "02b8d368035463740d3a537729aa4bebd7a67b72";
   const validation = "0b5595b4de37eb49411f63ac18f92166e4ecd208";
   // A tab can span multiple days. Only a newly selected live source gets today's date.
   const today = () => new Date().toISOString().slice(0, 10);
@@ -287,6 +287,171 @@
   let groups = [];
   let offset = 0;
 
+  // A third, private file for the discussion. It never changes either notebook.
+  // Index by group object so filtering and paging cannot move a note to another claim.
+  const outcomes = new Map([
+    ["open", "Open"], ["recheck", "Needs another check"], ["resolved", "Resolved"]
+  ]);
+  const decisions = new Map();
+  const logLimit = 8 * 1024 * 1024;
+  let logRevision = 0;
+  let logChanged = false;
+  let logBusy = false;
+  const logMessage = text => { el("log-message").textContent = text; };
+  function progress() {
+    let resolved = 0, recheck = 0, incomplete = 0;
+    for (const {outcome, reason} of decisions.values()) {
+      if (outcome === "resolved") reason.trim() ? resolved++ : incomplete++;
+      if (outcome === "recheck") recheck++;
+    }
+    el("log-count").textContent = resolved + " of " + groups.length +
+      (groups.length === 1 ? " group resolved · " : " groups resolved · ") + recheck + " flagged for recheck" +
+      (incomplete ? " · " + incomplete + (incomplete === 1 ? " still needs a reason" : " still need a reason") : "");
+    el("log-reminder").hidden = !logChanged;
+  }
+  function resetLog() {
+    logRevision++;
+    logChanged = false;
+    decisions.clear();
+    logMessage("");
+  }
+  function mayDiscardLog(changingEntries = false) {
+    if (changingEntries && !logChanged && decisions.size) {
+      return confirm("Changing the entries resets the resolution log. Keep the earlier notebooks and log together. Continue?");
+    }
+    return !logChanged || confirm("Discard the changes in your resolution log? Cancel to save the log separately first.");
+  }
+  function addResolution(details, group, badge) {
+    const section = node("div", "", "resolution");
+    const select = node("select");
+    const notes = node("textarea");
+    notes.rows = 2;
+    notes.dir = "auto";
+    notes.autocomplete = select.autocomplete = "off";
+    notes.spellcheck = false;
+    for (const [key, text] of outcomes) select.append(new Option(text, key));
+    const size = node("label", "Review outcome");
+    const label = node("label", "Reason, evidence or next step");
+    size.append(select);
+    label.append(notes);
+    const hint = node("p", "", "comparison-help");
+    section.append(size, label, hint);
+    details.append(section);
+    function renderOutcome() {
+      const item = decisions.get(group);
+      const incomplete = item?.outcome === "resolved" && !item.reason.trim();
+      badge.textContent = !item ? "" : " · " + (incomplete ? "Reason needed" : outcomes.get(item.outcome));
+      hint.textContent = incomplete ? "Add a reason to count this group as resolved." :
+        "Saved only in the separate resolution log. Leave out names and private details.";
+    }
+    if (decisions.has(group)) {
+      select.value = decisions.get(group).outcome;
+      notes.value = decisions.get(group).reason;
+    }
+    function record() {
+      if (!section.isConnected || !groups.includes(group)) return;
+      if (select.value === "open" && !notes.value) decisions.delete(group);
+      else decisions.set(group, {outcome: select.value, reason: notes.value});
+      logChanged = true;
+      logRevision++;
+      logMessage("");
+      renderOutcome();
+      progress();
+    }
+    select.onchange = notes.oninput = record;
+    renderOutcome();
+  }
+
+  // SHA-256 binds the ordered completed fields, including timestamps and roles.
+  // Drafts and JSON key order have no bearing on the pairing. An integrity
+  // check detects accidental changes. It does not establish who wrote a note.
+  async function digest(value) {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    const result = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(result), n => n.toString(16).padStart(2, "0")).join("");
+  }
+  function fingerprint(entries) {
+    return digest(entries.map(row => columns.map(field => row[field])));
+  }
+  async function resolutionFile(current, records) {
+    const [here, second] = await Promise.all([fingerprint(rows), fingerprint(secondRows)]);
+    const groups = current.map(group => ({
+      here: group.here.map(i => i+1), second: group.other.map(i => i+1),
+      status: group.status, differences: group.changes,
+      ...(records.get(group) || {outcome: "open", reason: ""})
+    }));
+    const payload = {format: "review-resolutions-v1", here, second, groups};
+    return {...payload, checksum: await digest(payload)};
+  }
+  async function transferLog(file) {
+    if (loading) return logMessage("Wait for the notebook file to finish opening, then try again.");
+    if (logBusy || !secondRows) return;
+    const current = groups;
+    const start = logRevision;
+    const stale = () => current !== groups || start !== logRevision;
+    logBusy = el("save-log").disabled = el("open-log").disabled = true;
+    logMessage(file ? "Checking the log…" : "Preparing the log…");
+    try {
+      if (!file) {
+        const result = await resolutionFile(current, new Map(decisions));
+        if (stale()) return;
+        if (result.groups.some(item => /[\u0000-\u0008\u000b-\u001f\u007f]/u.test(item.reason))) {
+          return logMessage("Remove unsupported control characters from the notes before saving.");
+        }
+        const blob = encode(result);
+        if (blob.size > logLimit) return logMessage("Log exceeds 8 MiB. Keep this tab open. Copy long notes elsewhere before shortening them.");
+        download(blob, "-resolutions.json");
+        return logMessage("Download requested. Choose Open log and select the saved file to verify it.");
+      }
+      if (file.size > logLimit) throw new Error();
+      const raw = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(await file.arrayBuffer());
+      if (stale()) return;
+      const data = JSON.parse(raw);
+      if (data?.format !== "review-resolutions-v1" || !Array.isArray(data.groups) ||
+          data.groups.length !== current.length) throw new Error();
+      const incoming = new Map();
+      data.groups.forEach(({outcome, reason}, i) => {
+        if (!outcomes.has(outcome) || typeof reason !== "string" ||
+            /[\u0000-\u0008\u000b-\u001f\u007f]/u.test(reason)) throw new Error();
+        if (outcome !== "open" || reason) incoming.set(current[i], {outcome, reason});
+      });
+      // Rebuild each pairing from the current notebooks. Comparing the entire
+      // original file also rejects extra fields and repeated JSON members.
+      const expected = await resolutionFile(current, incoming);
+      if (stale()) return;
+      if (raw !== JSON.stringify(expected)) throw new Error();
+      if (incoming.size === decisions.size && [...incoming].every(([g, item]) =>
+        decisions.get(g)?.outcome === item.outcome && decisions.get(g).reason === item.reason)) {
+        logChanged = false;
+        progress();
+        return logMessage("Log verified. Both sets of entries and all resolution notes match.");
+      }
+      if ((logChanged || decisions.size) && !confirm("Replace your resolution log with this file? Keep a copy of your current notes first.")) {
+        return logMessage("Open canceled. Your log is unchanged.");
+      }
+      decisions.clear();
+      for (const [g, item] of incoming) decisions.set(g, item);
+      logChanged = false;
+      progress();
+      showPage(offset);
+      logMessage("Log opened. Both sets of completed entries match. Review the reasons before relying on them.");
+    } catch {
+      if (!stale()) logMessage(file
+        ? "Could not open this log. Use the original file and the same two notebooks in the same order. Your notes are unchanged."
+        : "Could not save this log. Keep the tab open and copy your notes before closing.");
+    } finally {
+      if (current === groups && stale()) logMessage("Your notes changed. Try again to include your latest edits.");
+      logBusy = el("save-log").disabled = el("open-log").disabled = false;
+    }
+  }
+  el("save-log").onclick = () => transferLog();
+  el("open-log").onclick = () => el("log-file").click();
+  el("log-file").onchange = event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (file) transferLog(file);
+  };
+
   function showAnswers(parent, left, right, changes) {
     // Keep corresponding fields aligned on desktop. Label both sides so
     // the reading order still makes sense when columns stack on a phone.
@@ -321,6 +486,13 @@
       group.unverified && group.status !== "unverified" ? " · Unverified" : "";
     summary.append(node("span", comparisonLabels[group.status] + extra, "comparison-flag"),
       node("bdi", row.claim_or_question));
+    const badge = node("span", "", "resolution-badge");
+    if (decisions.has(group)) {
+      const item = decisions.get(group);
+      badge.textContent = " · " + (item.outcome === "resolved" && !item.reason.trim()
+        ? "Reason needed" : outcomes.get(item.outcome));
+    }
+    summary.append(badge);
     details.append(summary);
     details.ontoggle = () => {
       if (!details.isConnected || !details.open || details.childElementCount > 1) return;
@@ -346,6 +518,7 @@
         const changes = group.status === "version" ? ["source_revision"] : group.changes;
         showAnswers(details, group.here[0], group.other[0], changes);
       }
+      addResolution(details, group, badge);
     };
     return details;
   }
@@ -369,7 +542,9 @@
   }
   function refreshComparison(reset = false) {
     if (!secondRows) return;
+    resetLog();
     groups = compareReviewRows(rows, secondRows);
+    progress();
     const previous = reset ? "all" : filter.value;
     filter.replaceChildren();
     const counts = {};
@@ -397,6 +572,7 @@
   el("comparison-prev").onclick = () => showPage(offset - pageSize, true);
   el("comparison-next").onclick = () => showPage(offset + pageSize, true);
   function clearComparison() {
+    resetLog();
     secondRows = null;
     groups = [];
     offset = 0;
@@ -408,6 +584,7 @@
     el("comparison-summary").textContent = el("comparison-page").textContent = "";
   }
   el("close-comparison").onclick = () => {
+    if (!mayDiscardLog()) return;
     clearComparison();
     el("compare").focus();
   };
@@ -449,6 +626,7 @@
       };
       remove.onclick = () => {
         if (!confirm("Remove entry " + (i+1) + (editing === i ? " and its open draft" : "") + "?")) return;
+        if (!mayDiscardLog(true)) return;
         rows.splice(i, 1);
         if (editing === i) { editing = null; fill(); }
         else if (editing !== null && editing > i) {
@@ -509,6 +687,7 @@
       return;
     }
     const message = editing === null ? "Entry added." : "Entry updated.";
+    if (!mayDiscardLog(true)) return;
     rows = next;
     editing = null;
     fill();
@@ -583,6 +762,7 @@
     const failed = verifying ? "Could not verify this backup." : question ? "Could not open this question."
       : comparing ? "Could not compare this file." : "Could not open that backup.";
     const start = revision;
+    const logStart = logRevision;
     const canceled = "Open canceled. Your entries, draft and comparison are unchanged.";
     announce(verifying ? "Checking backup…" : "Reading file…", false);
     try {
@@ -594,7 +774,7 @@
         announce(failed + " Your browser could not read the file. Keep this tab open and try a local copy. Your work is unchanged.", revision === start);
         return;
       }
-      if (revision !== start) {
+      if (revision !== start || logStart !== logRevision) {
         announce("You made changes while the file was opening. Nothing was replaced. Choose the file again when ready.", false);
         return;
       }
@@ -633,6 +813,7 @@
           announce("This file has no completed entries to compare. Your notebook is unchanged.");
           return;
         }
+        if (!mayDiscardLog()) return announce(canceled);
         secondRows = data.rows;
         el("notice").textContent = "";
         el("comparison").hidden = el("comparison-jump").hidden = false;
@@ -644,6 +825,7 @@
         ? "Replace the entries and draft in this tab and close the comparison? Save a backup first if you need them."
         : "Replace the entries and draft in this tab? Save a backup first if you need them.";
       if ((secondRows || !el("backup").disabled) && !confirm(prompt)) return announce(canceled);
+      if (!mayDiscardLog()) return announce(canceled);
       clearComparison();
       rows = data.rows;
       editing = data.editing;
@@ -676,7 +858,7 @@
     announce("CSV requested for " + rows.length + " completed entries. Save a backup to keep your draft and original formatting.");
   };
   window.addEventListener("beforeunload", event => {
-    if (hasChanges) {
+    if (hasChanges || logChanged) {
       event.preventDefault();
       event.returnValue = "";
     }

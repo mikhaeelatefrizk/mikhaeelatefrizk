@@ -69,8 +69,20 @@
       <p>Choose <strong>Different answers</strong> for pairs with the same decision but different check types,
         expectations, observations, limits or next steps. Unverified shows every group with an unverified entry.
         Roles and timestamps appear separately. Matching answers cannot establish independent review.</p>
-      <p>The second file is read-only. Keep it separately. Your exports exclude that file and both drafts stay out of this comparison.</p>
+      <p>The second file is read-only. Keep it separately. Notebook exports exclude that file. Both drafts stay out of this comparison.</p>
     </details>
+    <div class="resolution-bar">
+      <h3>Resolution log</h3>
+      <p class="comparison-help" id="log-help">Expand a group to record a decision and why. Save the log separately, then open it with the same two notebooks in the same order. It includes your new notes, group results and file checks, with no copies of the original answers. Keep all three files private.</p>
+      <p id="log-count" role="status"></p>
+      <div class="actions">
+        <button type="button" id="save-log" aria-describedby="log-help">Save log</button>
+        <button type="button" id="open-log" aria-describedby="log-help">Open log</button>
+        <input type="file" id="log-file" accept=".json,application/json" hidden>
+      </div>
+      <p class="comparison-help" id="log-reminder" hidden>Save and reopen the log before leaving. Notebook backups exclude it.</p>
+      <p class="comparison-help" id="log-message" role="status" aria-atomic="true"></p>
+    </div>
     <div class="comparison-tools">
       <label>Show <select id="comparison-filter" aria-controls="comparison-list"></select></label>
       <a href="#entry-title">Go to the form</a>
