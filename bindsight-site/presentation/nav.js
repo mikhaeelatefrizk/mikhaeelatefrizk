@@ -305,6 +305,9 @@
       layout();
       const open=shadow.getElementById('open');
       open.onclick=()=>{
+        // WebKit taps may leave focus on the page. Give the dialog a real
+        // return target before it captures focus for Close and Escape.
+        open.focus({preventScroll:true});
         menu.showModal(); menu.scrollTop=0; shadow.getElementById('close').focus({preventScroll:true});
         open.setAttribute('aria-expanded','true');
         root.classList.add('mw-index-open');
@@ -318,6 +321,8 @@
         }
       };
       menu.onclose=()=>{
+        // A close event can arrive after a new tap has reopened the dialog.
+        if(menu.open)return;
         open.setAttribute('aria-expanded','false');
         root.classList.remove('mw-index-open');
       };

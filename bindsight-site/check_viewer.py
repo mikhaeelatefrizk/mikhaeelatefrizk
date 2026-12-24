@@ -116,6 +116,34 @@ def check_menu(page):
     active(page, "evidence")
 
 
+def check_touch_dismissal(page):
+    # Reload before each tap. A preceding keyboard open would give the
+    # dialog a return target that a first-time touch visitor may not have.
+    for width, height, dismiss in ((390, 844, "tap"), (844, 390, "escape")):
+        url = ORIGIN + f"/?theme=dark&dismiss={dismiss}#methods"
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(url)
+        page.add_style_tag(content="html {font-size:200% !important}")
+        page.evaluate("document.fonts.ready")
+        opener = page.locator("#mw-navigation #open")
+        panel = page.get_by_role("dialog", name="Section index")
+        close = panel.get_by_role("button", name="Close")
+        opener.tap()
+        expect(opener).to_have_attribute("aria-expanded", "true")
+        expect(close).to_be_focused()
+        if dismiss == "tap":
+            close.tap()
+        else:
+            page.keyboard.press("Escape")
+        expect(panel).to_be_hidden()
+        expect(opener).to_have_attribute("aria-expanded", "false")
+        expect(opener).to_be_focused()
+        expect(opener).to_be_in_viewport(ratio=0.99)
+        page.keyboard.press("Shift+Tab")
+        expect(page.locator(".topbar .theme-switch")).to_be_focused()
+        expect(page).to_have_url(url)
+
+
 def check_responsive_focus(page):
     """Retain the keyboard position when the compact index becomes a rail."""
     phone = {"width": 390, "height": 844}
@@ -751,6 +779,20 @@ def run(folder, engine):
             for check in checks:
                 check(page)
                 print(f"{check.__name__} passed")
+            # Isolate native touch input from the keyboard and resize checks.
+            touch = browser.new_context(
+                has_touch=True, is_mobile=engine != "firefox", reduced_motion="reduce",
+                service_workers="block", accept_downloads=False,
+            )
+            try:
+                touch.route("**/*", respond)
+                touch.route_web_socket("**/*", refuse_socket)
+                guest = touch.new_page()
+                guest.on("pageerror", lambda exc: errors.append(str(exc)))
+                check_touch_dismissal(guest)
+                print("check_touch_dismissal passed")
+            finally:
+                touch.close()
             required = set(assets) if engine == "chromium" else {"/folio/nav.js", "/folio/workspace.css"}
             if missing := required - loaded:
                 errors.append(f"Missing requests for {sorted(missing)}")
@@ -765,6 +807,6 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("presentation", nargs="?", type=Path, default=Path(__file__).with_name("presentation"))
     cli.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium",
-                     help="Full Chrome suite or the focused short-screen regression in Firefox/WebKit")
+                     help="Full Chrome suite or short-screen and touch regressions in Firefox/WebKit")
     args = cli.parse_args()
     run(args.presentation, args.engine)
