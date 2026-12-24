@@ -7,3 +7,15 @@ Pull requests run checks only. The publisher must use a successful push to main 
 Revert an unwanted change in Git and let the same checks run. For urgent recovery, restore the previous verified deployment in Vercel and ensure main is corrected before releasing again.
 
 Run `python web-checks/portfolio/check.py` from the repository root with Node, Python and Playwright Chromium available. This includes the notebook matching tests, followed by guest browser checks. The browser downloads fictional questions and findings, verifies the exact fields in each file and checks that comparisons preserve drafts. After page load, attempts to send review data over the network fail the test.
+
+## Interval explorer
+
+The release requires Chromium, Firefox and WebKit to pass before the publish job can start. Run `python -B web-checks/portfolio/run_estimates.py` to check the saved hash and the explorer in all three installed engines. The release check opens the public page with its real content policy at both viewport sizes. It compares all 96 estimates and 240 interval marks to the saved source rows, checks theme links and keyboard reset, enlarges text at 320 pixels and simulates seven data failures.
+
+To check the snapshot against the reviewed source, use a local clone containing the recorded revision. The builder reads the committed table directly. It does not inspect a working copy of the table or contact a server.
+
+```sh
+python -B web-checks/portfolio/build_estimates.py ../affect-labeling-review
+```
+
+For a reviewed update, pin the new revision and table digest in the builder, run it with `--write`, and align the notebook source, guide, tests and generated file checksum before rerunning the release check. Recheck the definitions and interpretation if the table design changes.

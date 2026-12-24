@@ -16,6 +16,7 @@ COLUMNS = (Path(__file__).resolve().parents[2] / "review-record.csv").read_text(
 GITHUB = "https://github.com/mikhaeelatefrizk/"
 ORIGINAL_REVISION = "4f9f18e06c7be0bd48bb15244f11d8aa2fd01819"
 OMISSION_REVISION = "7948207a06b5612f10db167f2a80267f3932b72b"
+INTERVAL_REVISION = "5327d047a408ff657d7ba95c8aac231c6a2d49fa"
 WEIGHT_REVISION = "04c332f5fda547db6b2cae3ee59f0e705483e7fd"
 SENSITIVITY_REVISION = "99d865ec46366e5e2c6ab43524fd110e329c64d2"
 SOURCES = {
@@ -24,6 +25,7 @@ SOURCES = {
     "audit": GITHUB + "affect-labeling-review/blob/{revision}/data/screening/match_audit.csv",
     "sensitivity": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/assumption_sensitivity.csv",
     "omission": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/tabibnia_omission_v1.csv",
+    "intervals": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/estimator_intervals_v1.csv",
     "weights": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/study_weights_v1.csv",
     "evidarium": "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references",
     "checks": "https://dnase.vercel.app/files",
@@ -36,6 +38,8 @@ QUESTIONS = {
                     "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison."),
     "omission": (OMISSION_REVISION, "Paired omissions",
                  "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?"),
+    "intervals": (INTERVAL_REVISION, "Confidence intervals",
+                  "At r = 0.5 with exposure only and Tabibnia omitted, which DL confidence intervals for the mean include zero? Record the bounds and explain what changes when you switch the interval method."),
     "weights": (WEIGHT_REVISION, "Study weights",
                 "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"),
 }
@@ -127,7 +131,7 @@ def check_guide(target, revision):
         versions = set(re.findall(re.escape(GITHUB + project) + r"/(?:blob|tree)/([\w.-]+)", guide))
         expected = {revision}
         if project == "affect-labeling-review":
-            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION, WEIGHT_REVISION}
+            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION, INTERVAL_REVISION, WEIGHT_REVISION}
             for key, (pin, label, _) in QUESTIONS.items():
                 table = SOURCES[key].format(revision=pin)
                 assert f"]({table})" in guide, f"Missing or stale {label} table"

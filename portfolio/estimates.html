@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f1ec">
+<meta name="description" content="Explore how assumptions and three statistical methods change the pooled estimate and its 95% confidence interval in the affect labeling review.">
+<title>Interval explorer — Mikhaeel Wahba</title>
+<link rel="canonical" href="https://mikhaeelwahba.vercel.app/estimates.html">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/portfolio.css">
+<link rel="stylesheet" href="/estimates.css">
+<script defer src="/estimates-data.js"></script>
+<script defer src="/estimates.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to explorer</a>
+<header class="folio shell">
+  <a href="/#research" id="back"><span aria-hidden="true">←</span> Mikhaeel Wahba<span>.</span></a>
+  <nav aria-label="Explorer">
+    <a href="#guide">Reading guide</a>
+    <a href="/review.html" id="notebook">Notebook</a>
+    <button id="theme" type="button" hidden>Dark theme</button>
+  </nav>
+</header>
+<main class="shell" id="main" tabindex="-1">
+  <div class="intro">
+    <div>
+      <p class="micro section-marker">Research / Affect labeling</p>
+      <h1>Interval explorer</h1>
+    </div>
+    <p>How much does the estimated average change when you vary the assumptions? Compare three analyses of the same studies, one setting at a time.</p>
+  </div>
+  <noscript><p>Enable JavaScript to compare estimates here, or <a href="https://github.com/mikhaeelatefrizk/affect-labeling-review/tree/main/meta-analysis">browse the analysis files on GitHub</a>.</p></noscript>
+  <p id="error" role="alert" hidden>The estimates could not be verified as a complete set. Reload this page or <a href="https://github.com/mikhaeelatefrizk/affect-labeling-review/tree/main/meta-analysis">check the analysis files on GitHub</a>.</p>
+  <p id="view-warning" role="alert" hidden></p>
+  <div id="results" hidden>
+    <section aria-label="Assumptions" class="controls">
+      <label>Kircanski comparison
+        <select id="contrast" aria-describedby="shared" autocomplete="off">
+          <option value="all_three" data-view="all">All three</option>
+          <option value="Kircanski 2012 (vs. reappraisal)" data-view="reappraisal">Reappraisal</option>
+          <option value="Kircanski 2012 (vs. distraction)" data-view="distraction">Distraction</option>
+          <option value="Kircanski 2012 (vs. exposure-only)" data-view="exposure">Exposure only</option>
+        </select>
+      </label>
+      <label>Paired correlation <i>r</i>
+        <select id="paired-r" autocomplete="off">
+          <option>0</option>
+          <option>0.25</option>
+          <option selected>0.5</option>
+          <option>0.75</option>
+        </select>
+      </label>
+      <label>Tabibnia study
+        <select id="tabibnia" autocomplete="off">
+          <option value="included">Included</option>
+          <option value="omitted">Omitted</option>
+        </select>
+      </label>
+      <button type="button" id="reset">Reset defaults</button>
+    </section>
+    <p id="shared">All three comparisons share one group. The normal intervals treat them as independent and may understate uncertainty. <strong>Choose one Kircanski comparison</strong> to see Hartung–Knapp (HK) and modified HK alongside them.</p>
+    <section aria-labelledby="plot-title" class="plot">
+      <div class="headline">
+        <h2 id="plot-title">Pooled mean</h2>
+        <p id="summary" role="status" aria-atomic="true"></p>
+      </div>
+      <p class="key">Each dot marks Hedges’ <i>g</i>, a difference in standard deviation units. Negative values indicate a lower physiological response or a larger decrease with labeling than with the comparison condition. Each line shows a 95% confidence interval for the mean. The vertical mark at zero means no average difference. <span id="scale"></span></p>
+      <div id="chart"></div>
+      <details id="exact">
+        <summary>Source values for these settings</summary>
+        <p>Values from the source rows, before chart rounding. Each range runs from the lower to the upper bound.</p>
+        <div id="values"></div>
+      </details>
+      <div class="share">
+        <label for="view-url">Link to this view</label>
+        <p id="view-help">Select the link, then use Copy. It includes the three settings and source revision. Keep the CSV to reproduce the view after an update.</p>
+        <div class="share-row">
+          <textarea id="view-url" rows="2" readonly aria-describedby="view-help" autocomplete="off" spellcheck="false" dir="ltr"></textarea>
+          <button type="button" id="select-link">Select link</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section id="guide" aria-labelledby="guide-title">
+    <p class="micro section-marker">Reading guide</p>
+    <h2 id="guide-title">What changes here?</h2>
+    <div class="notes">
+      <div>
+        <h3>Studies and assumptions</h3>
+        <p>The Kircanski comparisons measure adjusted change in skin conductance from immediately after exposure to one week later. A difference in scores at follow-up alone answers a different question. Selecting a single comparison changes the comparator and avoids counting the same group three times.</p>
+        <p>The assumed within-person correlation <i>r</i> changes the weight of the paired studies by changing their sampling variances. These correlations were not measured here.</p>
+        <p>Omit Tabibnia to see how much the result depends on an unresolved difference between the reported test and the recorded group sizes.</p>
+      </div>
+      <div>
+        <h3>Methods and limits</h3>
+        <p>DL (DerSimonian–Laird), REML (restricted maximum likelihood) and PM (Paule–Mandel) estimate the between-study variance τ². For a given method, the interval calculation changes uncertainty around the same mean.</p>
+        <p>Hartung–Knapp uses a <i>t</i> distribution and a variance multiplier <i>q</i>. Modified HK sets a lower bound of one on that multiplier. These intervals describe the mean. They do not predict an individual or a new study.</p>
+        <p>These post hoc sensitivity checks reuse the same evidence. They provide no independent replication or clinical guidance.</p>
+      </div>
+    </div>
+    <div id="sources" hidden>
+      <h3>Check the source</h3>
+      <div class="source-links">
+        <a id="csv">All 96 rows (CSV)</a>
+        <a id="methods">Methods and limitations</a>
+        <a id="kircanski">Change over time and follow-up scores</a>
+      </div>
+      <p>Source revision <code id="revision"></code></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -21,10 +21,12 @@
   const sensitivityRevision = "99d865ec46366e5e2c6ab43524fd110e329c64d2";
   const omissionRevision = "7948207a06b5612f10db167f2a80267f3932b72b";
   const weightRevision = "04c332f5fda547db6b2cae3ee59f0e705483e7fd";
+  const intervalRevision = "5327d047a408ff657d7ba95c8aac231c6a2d49fa";
   const questions = {
     welcome: "At your usual text size and again at 200%, what can you read on the welcome screen? Try opening the menu, visiting a section, then returning. Record any cropping or overlaps, your device and browser, and how you changed the text size.",
     sensitivity: "Which of the 16 prediction intervals include zero? Check pi_lo and pi_hi for each paired_r and Kircanski comparison.",
     omission: "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?",
+    intervals: "At r = 0.5 with exposure only and Tabibnia omitted, which DL confidence intervals for the mean include zero? Record the bounds and explain what changes when you switch the interval method.",
     weights: "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"
   };
   const samples = "9fc369148adb2ce99df6c3564249f5b4896e6010";
@@ -37,6 +39,7 @@
     audit: ["Affect labeling", github + "affect-labeling-review/blob/" + revised + "/data/screening/match_audit.csv", revised, "data/screening/match_audit.csv"],
     sensitivity: ["Affect labeling", github + "affect-labeling-review/blob/" + sensitivityRevision + "/meta-analysis/assumption_sensitivity.csv", sensitivityRevision, "meta-analysis/assumption_sensitivity.csv"],
     omission: ["Affect labeling", github + "affect-labeling-review/blob/" + omissionRevision + "/meta-analysis/tabibnia_omission_v1.csv", omissionRevision, "meta-analysis/tabibnia_omission_v1.csv"],
+    intervals: ["Affect labeling", github + "affect-labeling-review/blob/" + intervalRevision + "/meta-analysis/estimator_intervals_v1.csv", intervalRevision, "meta-analysis/estimator_intervals_v1.csv"],
     weights: ["Affect labeling", github + "affect-labeling-review/blob/" + weightRevision + "/meta-analysis/study_weights_v1.csv", weightRevision, "meta-analysis/study_weights_v1.csv"],
     evidarium: ["Evidarium", "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references", today, "Export references from a personal review"],
     checks: ["DNAse", "https://dnase.vercel.app/files", today, "Large files"],

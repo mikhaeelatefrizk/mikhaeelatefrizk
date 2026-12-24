@@ -14,6 +14,8 @@ from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import sync_playwright
 
+from build_estimates import check_snapshot
+from estimates_check import check_estimates
 from review_check import check_review
 
 ROOT = Path(__file__).resolve().parents[2] / "portfolio"
@@ -25,6 +27,7 @@ def require(ok, label):
 
 
 def check_files():
+    check_snapshot()
     subprocess.run(["node", "--test", str(Path(__file__).with_name("review_compare.test.js"))], check=True)
     digest = hashlib.sha256()
     for path in sorted(ROOT.rglob("*")):
@@ -102,6 +105,9 @@ def check_browser(headers):
                     elif not urlsplit(link).scheme:
                         target = (ROOT / unquote(urlsplit(link).path).lstrip("/")).resolve()
                         require(target.is_relative_to(ROOT) and target.exists(), f"Missing local link: {link}")
+                explorer = page.get_by_role("link", name="Explore confidence intervals", exact=True)
+                require(explorer.is_visible() and explorer.get_attribute("href") == url + "estimates.html?theme=light",
+                        "Missing explorer or initial theme")
                 notebook = page.get_by_role("link", name="Open review notebook", exact=True)
                 require(notebook.is_visible() and notebook.get_attribute("href") == url + "review.html?theme=light",
                         "Missing notebook or initial theme")
@@ -116,6 +122,7 @@ def check_browser(headers):
                 page.locator(".theme-switch:visible").first.click()
                 require(page.locator("html").get_attribute("data-theme") == "dark", "Theme did not change")
                 require(notebook.get_attribute("href") == url + "review.html?theme=dark", "Notebook theme handoff")
+                require(explorer.get_attribute("href") == url + "estimates.html?theme=dark", "Explorer theme handoff")
                 if width < 500:
                     page.locator("#open-index").click()
                     page.locator("#mobile-index a[href='#projects']").click()
@@ -139,6 +146,8 @@ def check_browser(headers):
                     sheet.set_default_timeout(7500)
                     sheet.on("pageerror", lambda error: failures.append(str(error)))
                     sheet.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
+                    check_estimates(sheet, url)
+                    print(f"Interval explorer {width}x{height} passed")
                     check_review(sheet, url)
                     require(not failures, "; ".join(failures))
                     print(f"Review notebook {width}x{height} passed")

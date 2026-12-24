@@ -25,6 +25,14 @@ At `paired_r = 0.25` with `all_three` contrasts, the upper prediction limit move
 
 For **Affect labeling · Study weights**, open the [study weights table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/04c332f5fda547db6b2cae3ee59f0e705483e7fd/meta-analysis/study_weights_v1.csv). Group rows by `fit`. Within each group, compare `weight_percent` by `study_id` and add the signed values of `g_contribution`. Record the fit and your rounding precision. The same study may appear in more than one fit. A larger weight does not establish better study quality.
 
+## Compare confidence intervals for the same mean
+
+[Open the interval explorer](https://mikhaeelwahba.vercel.app/estimates.html). It starts with the original study selection and three variance estimators. Choose one Kircanski comparison to see the small-sample intervals. That gives each study one row. The Kircanski outcome measures change from the immediate test to one week.
+
+Try **Affect labeling · Confidence intervals** in the [review notebook](https://mikhaeelwahba.vercel.app/review.html). Write your expectation first. In the chart select **Exposure only**, keep **0.5** and choose **Omitted** for Tabibnia. Compare the three intervals under DL. Check your reading against the [source table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/5327d047a408ff657d7ba95c8aac231c6a2d49fa/meta-analysis/estimator_intervals_v1.csv). Record the bounds, what they describe and which assumptions remain uncertain. The exercise concerns the pooled mean. The earlier prediction intervals address a new study.
+
+<p lang="ar" dir="rtl"><a href="https://mikhaeelwahba.vercel.app/estimates.html">استكشف فترات الثقة</a> لمتوسط الأثر في الدراسات نفسها. دوّن توقّعك أولًا. اختر <b dir="ltr">Exposure only</b> واترك الارتباط عند <b dir="ltr">0.5</b> واختر <b dir="ltr">Omitted</b> لاستبعاد دراسة تابيبنيا. قارِن حدود الفترات الثلاث تحت <b dir="ltr">DL</b> وسجّل أيّها يشمل الصفر. هذه فترات ثقة للمتوسط، وليست فترات تنبؤ لدراسة جديدة.</p>
+
 ## Export references from a personal review
 
 Open Evidarium in [English](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=en) or [العربية](https://evidarium.mikhaeelatef.chatgpt.site/screening/solo?lang=ar). Save your decisions before choosing included references. Compare the downloaded count with the saved selection. RIS and BibTeX omit abstracts, private notes and screening reasons. Keep your full review backup separately so you can resume. See the [export guide](https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references) or [دليل التصدير](https://evidarium.mikhaeelatef.chatgpt.site/guide-ar#export-references).

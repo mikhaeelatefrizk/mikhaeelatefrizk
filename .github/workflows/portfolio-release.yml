@@ -28,10 +28,31 @@ jobs:
       - id: check
         name: Verify site, media, security headers and mobile and desktop behavior
         run: '"$RUNNER_TEMP/portfolio-checks/bin/python" web-checks/portfolio/check.py'
+  explorer:
+    name: Interval explorer (${{ matrix.engine }})
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright/python@sha256:8ff591d613b01c884cc488339ed4318b4513eaf0c57a164a878ba49e70e3f384
+      options: --shm-size=1g
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check browser behavior and the frozen estimates
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.60.0
+          browser_home=$(mktemp -d)
+          HOME="$browser_home" python -B web-checks/portfolio/run_estimates.py ${{ matrix.engine }}
   publish:
     outputs:
       cli: ${{ steps.route.outputs.cli }}
-    needs: verify
+    needs: [verify, explorer]
     if: github.repository == 'mikhaeelatefrizk/mikhaeelatefrizk' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment: portfolio-production
     runs-on: ubuntu-24.04
