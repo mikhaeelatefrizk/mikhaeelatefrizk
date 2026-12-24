@@ -27,6 +27,10 @@ For **Affect labeling · Study weights**, open the [study weights table](https:/
 
 ## Compare confidence intervals for the same mean
 
+[Check how much each study matters](https://mikhaeelwahba.vercel.app/influence.html). At the defaults, compare the rows without Matejka and without Fitzpatrick. Which moves the average more? Which makes the interval include zero? Download the six comparisons to check your interpretation against the figures.
+
+<p lang="ar" dir="rtl"><a href="https://mikhaeelwahba.vercel.app/influence.html">استبعد دراسة واحدة في كل مرة</a> وقارن أثر غياب كل دراسة على المتوسط وحدود فترة الثقة. جرّب الإعدادات الافتراضية وقارن بين صفَّي <b dir="ltr">Matejka</b> و<b dir="ltr">Fitzpatrick</b>. أيّهما يغيّر المتوسط أكثر؟ ومتى تشمل الفترة الصفر؟</p>
+
 [Open the interval explorer](https://mikhaeelwahba.vercel.app/estimates.html). It starts with the original study selection and three variance estimators. Choose one Kircanski comparison to see the small-sample intervals. That gives each study one row. The Kircanski outcome measures change from the immediate test to one week.
 
 Try **Affect labeling · Confidence intervals** in the [review notebook](https://mikhaeelwahba.vercel.app/review.html). Write your expectation first. In the chart select **Exposure only**, keep **0.5** and choose **Omitted** for Tabibnia. Compare the three intervals under DL. Check your reading against the [source table](https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/5327d047a408ff657d7ba95c8aac231c6a2d49fa/meta-analysis/estimator_intervals_v1.csv). Record the bounds, what they describe and which assumptions remain uncertain. The exercise concerns the pooled mean. The earlier prediction intervals address a new study.
