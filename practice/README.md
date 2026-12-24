@@ -52,3 +52,12 @@ Use <strong>Open reviewer starter</strong> to select <code>evidarium-reviewer-st
 <p>حدّ الاستيراد ٢٠٠ مرجع و١ ميبيبايت في المرة الواحدة، وحدّ المراجعة ١٠٠٠ مرجع. الحد الأقصى لملف البداية وللنسخة الاحتياطية ١٦ ميبيبايت لكل ملف. يتحقق النظام من وجود مساحة لقرار واحد بأقصر سبب لكل مرجع. قد تنفد المساحة مع الأسباب الطويلة والنصوص متعددة اللغات والتعديلات.</p>
 </div>
 </div>
+
+## Saving a desktop workspace
+
+Using Evidarium’s **local companion 0.8.8**? The [local backup guide](evidarium-recovery/README.md) covers its database and completed originals. Keep the archive private. For the two-tab exercise above, use its browser exports.
+
+<div dir="rtl" lang="ar">
+<h2>حفظ مساحة العمل على الكمبيوتر</h2>
+<p>إذا كنت تستخدم إصدار 0.8.8 من تطبيق Evidarium المحلي، يشرح <a href="evidarium-recovery/README.md">دليل النسخ الاحتياطي</a> حفظ قاعدة البيانات والملفات الأصلية المكتملة. احتفظ بالنسخة في مكان خاص. أما تدريب المراجعين أعلاه فيستخدم ملفات التصدير من المتصفح.</p>
+</div>

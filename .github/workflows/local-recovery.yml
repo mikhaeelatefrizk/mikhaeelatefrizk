@@ -1,0 +1,84 @@
+name: Local recovery drill
+on:
+  pull_request:
+    paths: ['practice/evidarium-recovery/**', '.github/workflows/local-recovery.yml']
+  push:
+    branches: [main]
+    paths: ['practice/evidarium-recovery/**', '.github/workflows/local-recovery.yml']
+permissions:
+  contents: read
+
+# Only generated fictional data crosses hosts via GitHub job outputs.
+# No artifact uploads. Never point this test at a real workspace.
+jobs:
+  windows:
+    name: Create a fictional Windows backup
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 12
+    outputs:
+      packet: ${{ steps.send.outputs.packet }}
+      digest: ${{ steps.send.outputs.digest }}
+      plan: ${{ steps.send.outputs.plan }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: mikhaeelatefrizk/evidarium
+          ref: 45d46c0346a785c96690c1e6ff43135920e33d11
+          path: companion
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - name: Check backup handling
+        run: |
+          python -I -B -S -c "import sqlite3,sys; print(sys.version, sqlite3.sqlite_version); sqlite3.connect(':memory:').execute('create virtual table probe using fts5(body)')"
+          python -I -B -S tools/practice/evidarium-recovery/test_backup.py -v
+      - name: Prepare the pinned local server
+        shell: bash
+        run: |
+          npm install --prefix packages --ignore-scripts --no-audit --no-fund saxes@6.0.0 xmlchars@2.2.0 jstat@1.9.6 unpdf@1.8.1
+          python -I -B -S -c "import shutil; shutil.copytree('packages/node_modules', 'companion/node_modules')"
+      - name: Create, close, reopen and back up a fresh sample
+        id: send
+        run: python -I -B -S tools/practice/evidarium-recovery/checks/round_trip.py companion --mode send
+
+  linux:
+    name: Recover Windows data on Linux
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: mikhaeelatefrizk/evidarium
+          ref: 45d46c0346a785c96690c1e6ff43135920e33d11
+          path: companion
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - name: Check backup handling
+        run: |
+          python3 -I -B -S -c "import sqlite3,sys; print(sys.version, sqlite3.sqlite_version); sqlite3.connect(':memory:').execute('create virtual table probe using fts5(body)')"
+          python3 -I -B -S tools/practice/evidarium-recovery/test_backup.py -v
+      - name: Prepare the pinned local server
+        run: |
+          npm install --prefix packages --ignore-scripts --no-audit --no-fund saxes@6.0.0 xmlchars@2.2.0 jstat@1.9.6 unpdf@1.8.1
+          python3 -I -B -S -c "import shutil; shutil.copytree('packages/node_modules', 'companion/node_modules')"
+      - name: Verify, restore and reopen the Windows example
+        env:
+          SAMPLE_PACKET: ${{ needs.windows.outputs.packet }}
+          SAMPLE_DIGEST: ${{ needs.windows.outputs.digest }}
+          SAMPLE_PLAN: ${{ needs.windows.outputs.plan }}
+        run: python3 -I -B -S tools/practice/evidarium-recovery/checks/round_trip.py companion --mode receive
