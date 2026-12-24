@@ -15,3 +15,14 @@ It checks keyboard navigation, Escape, theme handoff, Back and Forward after a
 theme change on both phone and desktop layouts, unknown bookmarks and a 320 pixel menu with enlarged text. Unexpected network requests
 fail the test. The fixture contains no research data. Before publishing, test
 the actual hosted wrapper as well, including failure recovery and direct links.
+
+The short-screen check uses doubled text and increased spacing. It follows the
+skip link while scrolling at 320 × 256 and tabs through wrapped section links
+in a short landscape window. The entire focused link must remain visible.
+Chrome runs this as part of its full suite. The Firefox and WebKit jobs run
+the same focused regression. Run each locally with its Playwright browser installed.
+
+```sh
+python -B bindsight-site/check_viewer.py --engine firefox
+python -B bindsight-site/check_viewer.py --engine webkit
+```

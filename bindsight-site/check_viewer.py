@@ -535,6 +535,64 @@ def check_reflow(page):
         raise AssertionError(f"320px menu clipped at 200% text: {bad}")
 
 
+def check_short_screen(page):
+    """Keep a fixed skip link and wrapped menu choices readable on short screens."""
+    page.set_viewport_size({"width": 320, "height": 256})
+    page.goto(ORIGIN + "/?test=short-screen")
+    spacing = "* { line-height:1.5!important; letter-spacing:.12em!important; word-spacing:.16em!important }"
+    page.add_style_tag(content="html {font-size:200% !important}" + spacing)
+    expect(page.locator("html")).to_have_css("font-size", "32px")
+    page.evaluate("document.fonts.ready")
+    page.keyboard.press("Tab")
+    skip = page.locator("a.skip")
+    expect(skip).to_be_focused()
+    for offset in (0, 250):
+        page.evaluate("y => window.scrollTo(0, y)", offset)
+        assert skip.evaluate("""el => {
+            const text = document.createRange();
+            text.selectNodeContents(el);
+            const r = el.getBoundingClientRect();
+            return r.top >= 6 && r.bottom <= innerHeight - 6 &&
+                el.scrollHeight <= el.clientHeight + 1 &&
+                [...text.getClientRects()].every(line => line.top >= 0 && line.bottom <= innerHeight);
+        }"""), "Part of the fixed skip link is offscreen"
+
+    page.set_viewport_size({"width": 568, "height": 320})
+    page.locator("#mw-navigation").evaluate("""(host, css) => {
+        const style = document.createElement("style");
+        style.textContent = css;
+        host.shadowRoot.append(style);
+    }""", spacing)
+    opener = page.get_by_role("button", name="Open section index")
+    tab_to(page, opener)
+    page.keyboard.press("Enter")
+    panel = page.get_by_role("dialog", name="Section index")
+    expect(panel).to_be_visible()
+    target = panel.locator('a[href="#evidence"]')
+    tab_to(page, target)
+
+    def fully_visible(link):
+        expect(link).to_be_focused()
+        assert link.evaluate("""async el => {
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const box = el.getBoundingClientRect();
+            const panel = el.closest("dialog").getBoundingClientRect();
+            return box.top >= panel.top + 6 && box.bottom <= panel.bottom - 6;
+        }"""), "Wrapped link or its focus outline is clipped by the index"
+
+    fully_visible(target)
+    # Reproduce browsers that focus a partially exposed link without scrolling it.
+    account = panel.locator(".account-link")
+    account.evaluate("""el => {
+        const menu = el.closest("dialog");
+        menu.scrollTop += el.getBoundingClientRect().top - menu.getBoundingClientRect().bottom + 12;
+        el.focus({preventScroll:true});
+    }""")
+    fully_visible(account)
+    page.keyboard.press("Escape")
+    expect(opener).to_be_focused()
+
+
 def check_section_contrast(page):
     """The location marker must survive palette changes, zoom and Back."""
     def marker(container, section, high_contrast):
@@ -588,7 +646,7 @@ def check_section_contrast(page):
     page.emulate_media(forced_colors="none", contrast="no-preference")
 
 
-def run(folder):
+def run(folder, engine):
     assets = {"/folio/" + name: (mime, (folder / name).read_bytes()) for name, mime in ASSETS.items()}
     loaded, errors = set(), []
 
@@ -611,7 +669,7 @@ def run(folder):
 
     with sync_playwright() as pw:
         binary = os.getenv("CHROME_BIN") or shutil.which("google-chrome") or shutil.which("chromium")
-        browser = pw.chromium.launch(headless=True, executable_path=binary)
+        browser = getattr(pw, engine).launch(headless=True, executable_path=binary if engine == "chromium" else None)
         try:
             context = browser.new_context(
                 viewport={"width": 390, "height": 844}, reduced_motion="reduce",
@@ -621,18 +679,21 @@ def run(folder):
             context.route_web_socket("**/*", refuse_socket)
             page = context.new_page()
             page.on("pageerror", lambda exc: errors.append(str(exc)))
-            for check in (
+            checks = (
                 check_menu, check_responsive_focus, check_interrupted_navigation,
                 check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
-                check_retry_focus, check_cover_spacing, check_basic_links, check_brand_spacing, check_reflow, check_section_contrast,
-            ):
+                check_retry_focus, check_cover_spacing, check_basic_links, check_brand_spacing, check_reflow,
+                check_short_screen, check_section_contrast,
+            ) if engine == "chromium" else (check_short_screen,)
+            for check in checks:
                 check(page)
                 print(f"{check.__name__} passed")
-            if missing := set(assets) - loaded:
+            required = set(assets) if engine == "chromium" else {"/folio/nav.js", "/folio/workspace.css"}
+            if missing := required - loaded:
                 errors.append(f"Missing requests for {sorted(missing)}")
             if errors:
                 raise AssertionError(errors)
-            print(f"Passed in Chromium {browser.version} using {len(loaded)} local assets")
+            print(f"Passed in {engine} {browser.version} using {len(loaded)} local assets")
         finally:
             browser.close()
 
@@ -640,4 +701,7 @@ def run(folder):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("presentation", nargs="?", type=Path, default=Path(__file__).with_name("presentation"))
-    run(cli.parse_args().presentation)
+    cli.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium",
+                     help="Full Chrome suite or the focused short-screen regression in Firefox/WebKit")
+    args = cli.parse_args()
+    run(args.presentation, args.engine)
