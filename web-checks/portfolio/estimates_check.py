@@ -179,11 +179,17 @@ def check_shared_view(page, url, revision, share, chart):
         "estimates-data.js", "mark.svg", "fonts/newsreader.woff2", "fonts/hanken.woff2",
     )}
     rejected = []
+    icon = (Path(__file__).resolve().parents[2] / "portfolio" / "mark.svg").read_bytes()
 
     def guard(route):
         request = route.request
-        if (request.method == "GET" and request.post_data_buffer is None
-                and request.url.split("#", 1)[0] in allowed):
+        plain_get = request.method == "GET" and request.post_data_buffer is None
+        # Full Chrome requests the favicon again on fragment changes. Satisfy
+        # only that exact browser request in memory, even with the network shut.
+        if (not allowed and plain_get and request.resource_type == "other"
+                and request.url == url + "mark.svg"):
+            route.fulfill(content_type="image/svg+xml", body=icon)
+        elif plain_get and request.url.split("#", 1)[0] in allowed:
             route.fallback()
         else:
             rejected.append(request.resource_type)
