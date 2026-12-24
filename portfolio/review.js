@@ -139,8 +139,12 @@
     el("backup").disabled = !(draft || rows.length);
     el("verify").disabled = loading || el("backup").disabled;
     el("share").disabled = el("csv").disabled = !rows.length;
+    const warning = el("export-warning");
+    const caution = editing === null ? "" : "Editing entry " + (editing + 1) + ". Comparisons and exports use the recorded entry, including any text you removed. Choose Update entry to apply your changes. A backup keeps both versions.";
+    warning.hidden = !caution;
+    if (warning.textContent !== caution) warning.textContent = caution;
     const reminder = !hasChanges ? "" : "Save a backup before leaving.";
-    el("draft").textContent = (draft ? "CSV and Share copy exclude this draft. " : "") + reminder;
+    el("draft").textContent = (draft ? "Only a backup includes this draft. " : "") + reminder;
   }
   function changed() {
     revision++;
@@ -241,13 +245,18 @@
 
   // Require all fields, exact order, timestamps and editing position. Key
   // order and formatting in the JSON itself do not change the notebook.
-  function backupDifference(data) {
-    if (data.rows.length !== rows.length) return "The number of entries differs.";
+  function completedDifference(entries) {
+    if (entries.length !== rows.length) return "The number of entries differs.";
     for (let i = 0; i < rows.length; i++) {
-      if (columns.some(k => rows[i][k] !== data.rows[i][k])) {
+      if (columns.some(k => rows[i][k] !== entries[i][k])) {
         return "Entry " + (i + 1) + " differs or is in another position.";
       }
     }
+    return "";
+  }
+  function backupDifference(data) {
+    const difference = completedDifference(data.rows);
+    if (difference) return difference;
     if (data.editing !== editing) return "The entry being edited differs.";
     const draft = readDraft();
     if (names.some(k => draft[k] !== data.draft[k])) return "The draft differs.";
@@ -263,7 +272,7 @@
   // Keep the second notebook outside state(), exports and the editing form.
   // Only the completed rows survive parsing. Neither backup's draft enters the join.
   const comparisonLabels = {
-    all: "All groups", conflict: "Conflicting findings", changed: "Different answers",
+    all: "All groups", conflict: "Different decisions", observed: "Different observations", changed: "Different answers",
     unverified: "Unverified", version: "Different versions", ambiguous: "Ambiguous",
     onlyHere: "Only here", onlyOther: "Only in second backup", same: "Same answers"
   };
@@ -308,7 +317,8 @@
     details.dataset.status = group.status;
     const row = rows[group.here[0]] || secondRows[group.other[0]];
     const summary = node("summary");
-    const extra = group.unverified && group.status !== "unverified" ? " · Unverified" : "";
+    const extra = matchesFilter(group, "observed") ? " · Different observations" :
+      group.unverified && group.status !== "unverified" ? " · Unverified" : "";
     summary.append(node("span", comparisonLabels[group.status] + extra, "comparison-flag"),
       node("bdi", row.claim_or_question));
     details.append(summary);
@@ -340,6 +350,9 @@
     return details;
   }
   function matchesFilter(group, status) {
+    // Observation text can differ whether the decisions agree or disagree.
+    if (status === "observed") return (group.status === "changed" || group.status === "conflict") &&
+      group.changes.includes("observed");
     return status === "all" || (status === "unverified" ? group.unverified : group.status === status);
   }
   function showPage(start, focus = false) {
@@ -359,22 +372,25 @@
     groups = compareReviewRows(rows, secondRows);
     const previous = reset ? "all" : filter.value;
     filter.replaceChildren();
+    const counts = {};
     for (const [status, label] of Object.entries(comparisonLabels)) {
-      const count = groups.filter(group => matchesFilter(group, status)).length;
+      const count = counts[status] = groups.filter(group => matchesFilter(group, status)).length;
       if (!count) continue;
       const option = node("option", label + " (" + count + ")");
       option.value = status;
       filter.append(option);
       if (previous === status) filter.value = status;
     }
-    const conflicts = groups.filter(group => group.status === "conflict").length;
-    const comparable = groups.filter(group => ["same", "changed", "conflict"].includes(group.status)).length;
+    const comparable = counts.same + counts.changed + counts.conflict;
     const findingSummary = comparable
-      ? conflicts + (conflicts === 1 ? " conflict in " : " conflicts in ") +
-        comparable + (comparable === 1 ? " comparable pair" : " comparable pairs")
+      ? comparable + (comparable === 1 ? " comparable pair" : " comparable pairs") +
+        " · Different decisions: " + counts.conflict + " · Different observations: " + counts.observed
       : "No comparable findings";
     el("comparison-summary").textContent = rows.length + " here · " + secondRows.length +
       " in second backup · " + findingSummary;
+    const warning = el("comparison-identical");
+    warning.hidden = !!completedDifference(secondRows);
+    warning.textContent = warning.hidden ? "" : "The completed entries are identical, including roles, timestamps and order. You may have opened the same file twice. This cannot establish independent review.";
     showPage(0);
   }
   filter.onchange = () => showPage(0);
@@ -387,6 +403,8 @@
     el("comparison").hidden = el("comparison-jump").hidden = true;
     el("comparison-list").replaceChildren();
     filter.replaceChildren();
+    el("comparison-identical").hidden = true;
+    el("comparison-identical").textContent = "";
     el("comparison-summary").textContent = el("comparison-page").textContent = "";
   }
   el("close-comparison").onclick = () => {
@@ -443,7 +461,9 @@
       };
       const question = node("button", "Export question");
       question.type = "button";
+      question.setAttribute("aria-describedby", "export-warning exchange-note");
       question.onclick = () => {
+        if (!allowRecordedExport(i, questionFields)) return;
         // Start a fresh notebook. Use an allowlist so new answer fields stay private.
         const packet = exchange([]);
         for (const key of questionFields) {
@@ -452,7 +472,15 @@
         download(encode(packet), "-question.json");
         announce("Question requested. It includes the source, claim and check type only. Check those fields before sharing.");
       };
-      actions.append(edit, question, remove);
+      const finding = node("button", "Export this finding");
+      finding.type = "button";
+      finding.setAttribute("aria-describedby", "export-warning exchange-note");
+      finding.onclick = () => {
+        if (!allowRecordedExport(i)) return;
+        download(encode(exchange([row])), "-finding.json");
+        announce("Finding requested for entry " + (i + 1) + " only, including its notes and role. Check the file before sharing. Nothing was sent.");
+      };
+      actions.append(edit, question, finding, remove);
       details.append(dl, actions);
       block.append(node("p", (i+1) + " · " + row.project + " · " + row.decision, "flag"), details);
       list.append(block);
@@ -511,7 +539,15 @@
   function exchange(entries) {
     return {format, rows: entries, editing: null, draft: Object.fromEntries(names.map(key => [key, ""]))};
   }
+  function allowRecordedExport(index = editing, fields = names) {
+    if (editing === null || index !== editing || fields.every(k => rows[index][k] === input(k).value)) return true;
+    if (confirm("Export the recorded version of entry " + (editing + 1) +
+        "? It may include text you removed. Cancel and choose Update entry first to export your changes.")) return true;
+    announce("Export canceled. Update the entry to use your changes.");
+    return false;
+  }
   el("share").onclick = () => {
+    if (!allowRecordedExport()) return;
     download(encode(exchange(rows)), "-entries.json");
     announce("Copy requested for all " + rows.length + " completed entries, including notes and roles. Check the file before sharing. Nothing was sent.");
   };
@@ -547,6 +583,7 @@
     const failed = verifying ? "Could not verify this backup." : question ? "Could not open this question."
       : comparing ? "Could not compare this file." : "Could not open that backup.";
     const start = revision;
+    const canceled = "Open canceled. Your entries, draft and comparison are unchanged.";
     announce(verifying ? "Checking backup…" : "Reading file…", false);
     try {
       if (file.size > backupLimit) throw new Error();
@@ -584,7 +621,7 @@
         if (data.rows.length || names.some(key => questionFields.includes(key)
             ? problem(key, data.draft[key], true) : data.draft[key] !== "")) throw new Error();
         if ((editing !== null || names.some(k => input(k).value)) &&
-            !confirm("Replace your current draft with this question? Completed entries will stay.")) return;
+            !confirm("Replace your current draft with this question? Completed entries will stay.")) return announce(canceled);
         editing = null;
         fill(data.draft);
         changed();
@@ -606,7 +643,7 @@
       const prompt = secondRows
         ? "Replace the entries and draft in this tab and close the comparison? Save a backup first if you need them."
         : "Replace the entries and draft in this tab? Save a backup first if you need them.";
-      if ((secondRows || !el("backup").disabled) && !confirm(prompt)) return;
+      if ((secondRows || !el("backup").disabled) && !confirm(prompt)) return announce(canceled);
       clearComparison();
       rows = data.rows;
       editing = data.editing;
@@ -633,6 +670,7 @@
     return '"' + text.replaceAll('"', '""') + '"';
   }
   el("csv").onclick = () => {
+    if (!allowRecordedExport()) return;
     const text = [columns.join(","), ...rows.map(row => columns.map(key => cell(row[key])).join(","))].join("\r\n");
     download(new Blob(["\ufeff", text, "\r\n"], {type:"text/csv;charset=utf-8"}), ".csv");
     announce("CSV requested for " + rows.length + " completed entries. Save a backup to keep your draft and original formatting.");

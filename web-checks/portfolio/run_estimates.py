@@ -1,4 +1,4 @@
-"""Run the explorer in each browser with production headers and no external reads."""
+"""Run the explorer and review notebook in each browser with production headers and no external reads."""
 import json
 from pathlib import Path
 import sys
@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 
 from build_estimates import check_snapshot
 from estimates_check import check_estimates
+from review_check import check_review
 
 ROOT = Path(__file__).resolve().parents[2] / "portfolio"
 ORIGIN = "https://portfolio.invalid/"
@@ -20,7 +21,8 @@ def check(engine):
     headers = {h["key"]: h["value"] for entry in json.loads((ROOT / "vercel.json").read_text())["headers"]
                if entry["source"] == "/(.*)" for h in entry["headers"]}
     allowed = {"estimates.html", "estimates.js", "estimates.css", "estimates-data.js", "portfolio.css",
-               "theme.js", "mark.svg", "fonts/newsreader.woff2", "fonts/hanken.woff2"}
+               "theme.js", "mark.svg", "fonts/newsreader.woff2", "fonts/hanken.woff2",
+               "review.html", "review.js", "review-compare.js", "review.css"}
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch()
         try:
@@ -46,9 +48,12 @@ def check(engine):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check_estimates(page, ORIGIN)
                 assert not errors, errors
+                check_review(page, ORIGIN)
+                assert not errors, errors
                 ctx.close()
                 print("PASS", engine, browser.version, width, height,
-                      "96 estimates, 240 intervals, seven data failures and reset", flush=True)
+                      "96 estimates, 240 intervals, seven data failures and reset,",
+                      "review exchanges, filters and backup checks", flush=True)
         finally:
             browser.close()
 
