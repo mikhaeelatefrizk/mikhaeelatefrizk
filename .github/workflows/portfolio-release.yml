@@ -145,6 +145,7 @@ jobs:
           for name in index.html portfolio.css portfolio.js theme.js sitemap.xml \
             estimates.html estimates.css estimates.js estimates-data.js \
             influence.html influence.css influence.js influence-data.js \
+            sources.html sources.css sources.js sources-data.js \
             review.html review.css review.js review-compare.js; do
             path="$name"
             [[ "$name" != index.html ]] || path=""

@@ -111,5 +111,8 @@ textarea { resize: vertical; min-height: 4.6rem; }
 #log-count { margin-top: .75rem; font-weight: 600; }
 #log-reminder, .resolution-badge { color: var(--gold); }
 #log-message:empty, .resolution-badge:empty { display: none; }
+#log-conflict-list details { border-top: 1px solid var(--line); padding-bottom: .6rem; }
+#log-conflict-list strong { display: block; margin-top: .35rem; }
+#log-conflict-list p { white-space: pre-wrap; unicode-bidi: isolate; }
 .resolution { padding: 0 .9rem 1rem; border-inline-start: 3px solid var(--gold); }
 .resolution select { max-width: 22rem; }

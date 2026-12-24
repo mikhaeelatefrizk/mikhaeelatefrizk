@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f1ec">
+<meta name="description" content="Compare the six-study affect labeling estimate with a smaller set of studies. Explore how uncertain source inputs affect the mean and its confidence interval.">
+<title>Source sensitivity — Mikhaeel Wahba</title>
+<link rel="canonical" href="https://mikhaeelwahba.vercel.app/sources.html">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/portfolio.css">
+<link rel="stylesheet" href="/estimates.css">
+<link rel="stylesheet" href="/sources.css">
+<script defer src="/sources-data.js"></script>
+<script defer src="/sources.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to comparison</a>
+<header class="folio shell">
+  <a href="/#research" id="back"><span aria-hidden="true">←</span> Mikhaeel Wahba<span>.</span></a>
+  <nav aria-label="Explorer">
+    <a href="#guide">Reading guide</a>
+    <a href="/influence.html" id="influence">Study influence</a>
+    <a href="/estimates.html" id="estimates">Interval explorer</a>
+    <button id="theme" type="button" hidden>Dark theme</button>
+  </nav>
+</header>
+<main class="shell" id="main" tabindex="-1">
+  <div class="intro">
+    <div>
+      <p class="micro section-marker">Research / Affect labeling</p>
+      <h1>Source sensitivity</h1>
+    </div>
+    <p>How much does the average depend on uncertain inputs? Compare all six studies with a selection that leaves out one or more reports.</p>
+  </div>
+  <noscript><p>Enable JavaScript to compare estimates here, or <a href="https://github.com/mikhaeelatefrizk/affect-labeling-review/blob/7cc81623262463ccfc60bed96b3555442b024dd4/meta-analysis/source_sensitivity_v1.csv">read the 288 saved comparisons on GitHub</a>.</p></noscript>
+  <p id="error" role="alert" hidden>The source table is unavailable or incomplete. Reload this page before using the estimates.</p>
+  <p id="view-warning" role="alert" hidden>This link has invalid settings or uses another source revision. The chart shows the current defaults.</p>
+  <p id="address-warning" role="status" hidden>The address bar could not update. Use <a href="#view-url">Link to this view</a> below to share the current settings.</p>
+  <div id="results" hidden>
+    <fieldset class="omit">
+      <legend>Leave out studies with unresolved inputs</legend>
+      <div class="choices">
+        <label>
+          <input type="checkbox" id="tabibnia2008" autocomplete="off" checked aria-labelledby="tabibnia-label" aria-describedby="tabibnia-note">
+          <span id="tabibnia-label">Omit Tabibnia 2008</span>
+          <small id="tabibnia-note">The reported degrees of freedom differ from the expected value.</small>
+        </label>
+        <label>
+          <input type="checkbox" id="niles2015" autocomplete="off" checked aria-labelledby="niles-label" aria-describedby="niles-note">
+          <span id="niles-label">Omit Niles 2015</span>
+          <small id="niles-note">The group sizes and effect size <i>d</i> remain unverified.</small>
+        </label>
+        <label>
+          <input type="checkbox" id="matejka2013" autocomplete="off" checked aria-labelledby="matejka-label" aria-describedby="matejka-note">
+          <span id="matejka-label">Omit Matejka 2013</span>
+          <small id="matejka-note">The participant-level effect size <i>d</i> remains unresolved.</small>
+        </label>
+      </div>
+    </fieldset>
+    <section aria-label="Analysis settings" class="controls">
+      <label>Kircanski comparison
+        <select id="contrast" autocomplete="off">
+          <option value="reappraisal">Reappraisal</option><option value="distraction">Distraction</option>
+          <option value="exposure" selected>Exposure only</option>
+        </select>
+      </label>
+      <label>Paired correlation <i>r</i>
+        <select id="paired-r" autocomplete="off">
+          <option>0</option><option>0.25</option><option selected>0.5</option><option>0.75</option>
+        </select>
+      </label>
+      <label>Variance method
+        <select id="method" autocomplete="off">
+          <option selected>DL</option><option>REML</option><option>PM</option>
+        </select>
+      </label>
+      <label>95% interval
+        <select id="interval" autocomplete="off">
+          <option value="ci">Normal</option><option value="hk">HK</option><option value="mkh" selected>Modified HK</option>
+        </select>
+      </label>
+      <button type="button" id="reset">Reset defaults</button>
+    </section>
+    <section class="plot" aria-labelledby="plot-title">
+      <h2 id="plot-title">What changes?</h2>
+      <p id="summary" role="status" aria-atomic="true"></p>
+      <p class="key">The dot marks the mean (Hedges’ <i>g</i>). The line shows the 95% confidence interval. The dashed line marks zero.</p>
+      <div class="axis-row" aria-hidden="true">
+        <div id="axis"><span>−1.5</span><span>−1</span><span>0</span><span>+1</span></div>
+      </div>
+      <ul id="chart" role="list" aria-label="Pooled means and 95% confidence intervals"></ul>
+      <p id="small-study-note">Only three studies remain. With so few studies, estimates of between-study variation are especially uncertain.</p>
+      <details id="exact">
+        <summary>See the source values</summary>
+        <p>These values retain the table’s precision. The limits follow your selected interval. The table also reports between-study variance (τ²) and the Hartung–Knapp adjustment (<i>q</i>).</p>
+        <div id="values"></div>
+      </details>
+      <div class="source-links"><a id="csv">View all 288 estimates on GitHub</a></div>
+      <div class="share">
+        <label for="view-url">Link to this view</label>
+        <p id="view-help">Select the link, then copy it. It includes the settings and the source revision.</p>
+        <div class="share-row">
+          <textarea id="view-url" rows="3" readonly aria-describedby="view-help" spellcheck="false"></textarea>
+          <button type="button" id="select-link">Select link</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Reading guide</h2>
+    <div class="notes">
+      <div>
+        <h3>Read across both rows</h3>
+        <p>Negative values indicate a lower response or greater decrease with affect labeling. Both rows use the same assumptions and the same scale, from −1.5 to +1. The reference row always includes six studies.</p>
+        <p>Clear one checkbox to restore that study. Watch the width of the interval as well as the mean. An interval that includes zero is compatible with no average difference and with other values in the interval.</p>
+        <p>This is a post hoc sensitivity check. Omitting a report does not resolve the uncertainty in its source data. Each retained input stays as recorded. The same studies recur across settings, so these comparisons cannot establish independent replication.</p>
+      </div>
+      <div>
+        <h3>Keep the comparison fair</h3>
+        <p>Each study contributes one comparison. Kircanski used one labeling group with three alternatives. Choose one alternative at a time to avoid counting the same group repeatedly.</p>
+        <p>The assumed correlation <i>r</i> affects weights for paired measurements. DL, REML and PM estimate variation between studies. Hartung–Knapp (HK) uses a <i>t</i> distribution and adjusts the variance. Modified HK sets a lower bound of one on that adjustment.</p>
+        <p><a href="/review.html" id="notebook" target="_blank" rel="noopener noreferrer">Open the review notebook</a> in a new tab. Choose <strong>Affect labeling · Source sensitivity</strong> to record your interpretation while this chart stays open.</p>
+      </div>
+    </div>
+    <div id="sources" hidden>
+      <h3>Check the sources</h3>
+      <div class="source-links"><a id="methods">Methods and unresolved inputs</a></div>
+      <p>Source revision <code id="revision"></code></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
