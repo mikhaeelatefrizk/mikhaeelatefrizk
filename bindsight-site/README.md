@@ -26,3 +26,8 @@ the same focused regression. Run each locally with its Playwright browser instal
 python -B bindsight-site/check_viewer.py --engine firefox
 python -B bindsight-site/check_viewer.py --engine webkit
 ```
+
+The same three browsers check an open section index across portrait and
+landscape layouts, a text size change without a viewport resize and a shorter
+desktop side rail. They keep a keyboard selection, inspect the next Tab stop
+and check Escape in the compact menu. These are browser simulations.

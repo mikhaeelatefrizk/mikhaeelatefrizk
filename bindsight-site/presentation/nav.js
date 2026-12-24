@@ -98,22 +98,52 @@
       requestAnimationFrame(()=>workspace(true));
     }
     if(isB){
-      // Firefox can stop scrolling once just one line of a wrapped link
-      // is visible. Keep the whole focus outline inside the open index.
-      menu.addEventListener('focusin', event => {
-        const item = event.target;
-        requestAnimationFrame(() => {
-          if (!menu.open || shadow.activeElement !== item) return;
-          const box = menu.getBoundingClientRect();
-          const link = item.getBoundingClientRect();
-          const pad = 7; // 2px outline plus its 5px offset.
-          if (link.top < box.top + pad || link.height + 2 * pad > box.height) {
-            menu.scrollTop += link.top - box.top - pad;
-          } else if (link.bottom > box.bottom - pad) {
-            menu.scrollTop += link.bottom - box.bottom + pad;
-          }
-        });
+      // Rotation can shrink an open index without a new focus event. Text
+      // zoom can also reflow earlier links without resizing the viewport.
+      let pending = false;
+      function revealFocus() {
+        pending = false;
+        const item = shadow.activeElement;
+        const pane = item?.closest('dialog[open], .spine');
+        if (!pane || !item.getClientRects().length) return;
+        const box = pane.getBoundingClientRect();
+        const link = item.getBoundingClientRect();
+        // Reserve the 2px outline, its 5px offset and a small margin for
+        // fractional layout positions when the browser rounds scrolling.
+        const pad = 9;
+        const top = Math.max(0, box.top) + pad;
+        const bottom = Math.min(innerHeight, box.bottom) - pad;
+        if (link.top < top || link.height > bottom - top) {
+          pane.scrollTop += Math.floor(link.top - top);
+        } else if (link.bottom > bottom) {
+          pane.scrollTop += Math.ceil(link.bottom - bottom);
+        }
+      }
+      function scheduleReveal() {
+        if (pending || !shadow.activeElement) return;
+        pending = true;
+        requestAnimationFrame(revealFocus);
+      }
+      // Limit observation to the focused pane. Never refocus a stale link,
+      // scroll the document, or react to a user's own scrolling.
+      // A resize callback runs after layout. Adjust scroll before paint on
+      // that same frame, including intermediate font or orientation changes.
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(revealFocus) : null;
+      shadow.addEventListener('focusout', () => observer?.disconnect());
+      shadow.addEventListener('focusin', event => {
+        const pane = event.target.closest('dialog[open], .spine');
+        if (!pane) return;
+        if (observer) {
+          observer.disconnect();
+          observer.observe(pane);
+          // Include padding changes when text size grows but the visible
+          // link uses viewport units and its own content box stays fixed.
+          for (const child of pane.children) observer.observe(child, {box:'border-box'});
+          observer.observe(event.target, {box:'border-box'});
+        }
+        scheduleReveal();
       });
+      addEventListener('resize', scheduleReveal);
       // Safari may render the decorative arrow as a blue emoji. Keep the
       // anchor, its listeners and any visible link text intact.
       const template = document.createElement('template');

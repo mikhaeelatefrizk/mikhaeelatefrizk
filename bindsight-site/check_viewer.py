@@ -593,6 +593,69 @@ def check_short_screen(page):
     expect(opener).to_be_focused()
 
 
+def check_focused_resize(page):
+    """Resizing within one layout does not move focus or fire another focusin."""
+    for width, height, end, start_text, end_text, forced in [
+        (390, 844, (844, 390), 100, 100, False),
+        (390, 844, (844, 390), 200, 200, True),
+        (390, 450, (390, 450), 100, 200, False),
+        (1180, 820, (1180, 320), 200, 200, True),
+    ]:
+        page.emulate_media(forced_colors="active" if forced else "none")
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(ORIGIN + "/?test=focus-resize")
+
+        def scale(percent):
+            page.evaluate("""n => document.documentElement.style.setProperty(
+                'font-size', n + '%', 'important')""", percent)
+            page.evaluate("document.fonts.ready")
+            expect(page.locator("html")).to_have_css("font-size", f"{16 * percent // 100}px")
+
+        scale(start_text)
+        if width < 1024:
+            opener = page.get_by_role("button", name="Open section index")
+            tab_to(page, opener)
+            page.keyboard.press("Enter")
+            panel = page.get_by_role("dialog", name="Section index")
+        else:
+            panel = page.locator(".spine")
+        enlarged = start_text != end_text
+        choice = panel.locator('a[href="#run"]' if enlarged else 'a[href="#methods"]')
+        tab_to(page, choice)
+
+        def visible(link, viewport):
+            expect(link).to_be_focused()
+            # A viewport change reaches WebKit asynchronously. Require three
+            # consecutive visible frames in the requested size with no refocus.
+            assert link.evaluate("""async (el, [w, h]) => {
+                let stable = 0;
+                const limit = performance.now() + 1500;
+                do {
+                    await new Promise(requestAnimationFrame);
+                    if (!el.matches(':focus-visible') || el.getRootNode().activeElement !== el) return false;
+                    const r = el.getBoundingClientRect();
+                    const panel = el.closest('dialog,.spine').getBoundingClientRect();
+                    const fits = innerWidth === w && innerHeight === h && r.height > 0 &&
+                        r.top >= Math.max(0, panel.top) + 6 &&
+                        r.bottom <= Math.min(innerHeight, panel.bottom) - 6;
+                    stable = fits ? stable + 1 : 0;
+                    if (stable === 3) return true;
+                } while (performance.now() < limit);
+                return false;
+            }""", list(viewport)), f"Focus clipped at {viewport}, {end_text}% final text"
+
+        visible(choice, (width, height))
+        page.set_viewport_size({"width": end[0], "height": end[1]})
+        scale(end_text)
+        visible(choice, end)
+        page.keyboard.press("Tab")
+        visible(panel.locator('a.back' if enlarged else 'a[href="#run"]'), end)
+        if width < 1024:
+            page.keyboard.press("Escape")
+            expect(opener).to_be_focused()
+    page.emulate_media(forced_colors="none")
+
+
 def check_section_contrast(page):
     """The location marker must survive palette changes, zoom and Back."""
     def marker(container, section, high_contrast):
@@ -683,8 +746,8 @@ def run(folder, engine):
                 check_menu, check_responsive_focus, check_interrupted_navigation,
                 check_back, check_theme_traversal, check_fallback, check_icons, check_shortcuts,
                 check_retry_focus, check_cover_spacing, check_basic_links, check_brand_spacing, check_reflow,
-                check_short_screen, check_section_contrast,
-            ) if engine == "chromium" else (check_short_screen,)
+                check_short_screen, check_focused_resize, check_section_contrast,
+            ) if engine == "chromium" else (check_short_screen, check_focused_resize)
             for check in checks:
                 check(page)
                 print(f"{check.__name__} passed")
