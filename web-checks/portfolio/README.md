@@ -6,7 +6,9 @@ Pull requests run checks only. The publisher must use a successful push to main 
 
 Revert an unwanted change in Git and let the same checks run. For urgent recovery, restore the previous verified deployment in Vercel and ensure main is corrected before releasing again.
 
-Run `python web-checks/portfolio/check.py` from the repository root with Node, Python and Playwright Chromium available. This includes the notebook matching tests, followed by guest browser checks. The browser downloads fictional questions, individual findings and complete records. It verifies the exact fields in each file, checks that comparisons preserve drafts, and distinguishes differences in observed text from differences in decisions. A transit example checks overlapping filters, identical files and canceled imports. Two fictional reviewers track a disagreement in a separate resolution log. The test reconstructs both fingerprints and the expected file independently, checks all groups while filtered and checks that corrupted, mismatched or outdated files leave edits intact. After page load, attempts to send review data over the network fail the test.
+Run `python web-checks/portfolio/check.py` from the repository root with Node, Python and Playwright Chromium available. This includes the notebook matching tests, followed by guest browser checks. The browser downloads fictional questions, individual findings and complete records. It verifies the exact fields in each file, checks that comparisons preserve drafts, and distinguishes differences in observed text from differences in decisions. A transit example checks overlapping filters, copied entries in reordered or partial files and canceled imports. After page load, attempts to send review data over the network fail the test.
+
+The [resolution log checks](../../RESEARCH.md#combine-two-resolution-logs) use fictional reviewers and the same two notebooks in a fixed order. They independently reconstruct both fingerprints and the expected export, including filtered groups. The tests cover keyboard access, merging separate notes, preventing partial updates on a conflict, protecting deliberate deletions and refusing damaged or mismatched logs. A v1 log with a missing reason reopens as unfinished. The notebook saves that draft in v2, which older versions cannot read. Ordinary logs still use v1.
 
 ## Interval explorer
 
@@ -40,3 +42,7 @@ They verify the six-study row and the six omissions, the positions of all
 756 intervals, sharing and CSV downloads. Changing the selected interval
 reuses the same estimate. These checks validate presentation and arithmetic
 against the table. They cannot establish that a study was coded correctly.
+
+## Source comparisons
+
+To reproduce the snapshot, run `python web-checks/portfolio/build_sources.py --from-repo ../affect-labeling-review` from this repository with the pinned Git revision present in the other checkout. Running without arguments checks the saved data offline. The check reconstructs the exact CSV, verifies its digest, and checks every study combination. The browser tests compare the two rows across 864 views, which reuse 288 fitted models. A shared link carries the source revision and settings. An incompatible link must show a warning.

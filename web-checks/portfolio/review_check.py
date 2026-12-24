@@ -11,6 +11,8 @@ from pathlib import Path
 
 from playwright.sync_api import Page, expect
 
+from build_sources import REVISION as SOURCE_REVISION
+
 COLUMNS = (Path(__file__).resolve().parents[2] / "review-record.csv").read_text(
     encoding="utf-8-sig"
 ).splitlines()[0].split(",")
@@ -27,6 +29,7 @@ SOURCES = {
     "sensitivity": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/assumption_sensitivity.csv",
     "omission": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/tabibnia_omission_v1.csv",
     "intervals": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/estimator_intervals_v1.csv",
+    "joint": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/source_sensitivity_v1.csv",
     "weights": GITHUB + "affect-labeling-review/blob/{revision}/meta-analysis/study_weights_v1.csv",
     "evidarium": "https://evidarium.mikhaeelatef.chatgpt.site/guide#export-references",
     "checks": "https://dnase.vercel.app/files",
@@ -41,6 +44,8 @@ QUESTIONS = {
                  "In which rows, if any, does omitting Tabibnia change whether the prediction interval includes zero?"),
     "intervals": (INTERVAL_REVISION, "Confidence intervals",
                   "At r = 0.5 with exposure only and Tabibnia omitted, which DL confidence intervals for the mean include zero? Record the bounds and explain what changes when you switch the interval method."),
+    "joint": (SOURCE_REVISION, "Source sensitivity",
+              "How does omitting the three studies with unresolved inputs change the mean and 95% interval? Record your settings, both rows and what remains uncertain."),
     "weights": (WEIGHT_REVISION, "Study weights",
                 "Within each fit, which study has the largest weight_percent? What is the sum of g_contribution for that fit?"),
 }
@@ -132,7 +137,8 @@ def check_guide(target, revision):
         versions = set(re.findall(re.escape(GITHUB + project) + r"/(?:blob|tree)/([\w.-]+)", guide))
         expected = {revision}
         if project == "affect-labeling-review":
-            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION, INTERVAL_REVISION, WEIGHT_REVISION}
+            expected = {ORIGINAL_REVISION, SENSITIVITY_REVISION, OMISSION_REVISION, INTERVAL_REVISION, WEIGHT_REVISION,
+                        SOURCE_REVISION}
             for key, (pin, label, _) in QUESTIONS.items():
                 table = SOURCES[key].format(revision=pin)
                 assert f"]({table})" in guide, f"Missing or stale {label} table"
@@ -537,12 +543,14 @@ def check_resolution_log(page, local, peer):
     def log_file(payload):
         return encode(dict(payload, checksum=sha256(encode(payload)).hexdigest()))
 
-    def open_log(raw):
+    def open_log(raw, *, merge=False):
+        action = panel.get_by_role("button", name="Merge log" if merge else "Open log", exact=True)
         with page.expect_file_chooser() as chooser:
-            panel.get_by_role("button", name="Open log", exact=True).click()
-        assert chooser.value.element.get_attribute("id") == "log-file"
+            action.press("Enter")
+        assert chooser.value.element.get_attribute("id") == ("merge-file" if merge else "log-file")
         chooser.value.set_files({"name": "transit-resolutions.json", "mimeType": "application/json", "buffer": raw})
-        expect(panel.locator("#open-log")).to_be_enabled()
+        expect(action).to_be_enabled()
+        expect(action).to_be_focused()
 
     def fields(index):
         group = groups.nth(index)
@@ -565,6 +573,14 @@ def check_resolution_log(page, local, peer):
     expect(reason).to_have_value("")
     state.select_option("resolved")
     expect(count).to_have_text("0 of 6 groups resolved · 1 flagged for recheck · 1 still needs a reason")
+    # Preserve unfinished work without reporting a resolved finding in JSON.
+    pending = download(page, "Save log", "-resolutions.json")
+    staged = json.loads(pending)
+    assert staged.pop("checksum") == sha256(encode(staged)).hexdigest()
+    assert staged["format"] == "review-resolutions-v2"
+    assert staged["groups"][0]["outcome"] == "needsReason" and staged["groups"][0]["reason"] == ""
+    open_log(pending)
+    expect(message).to_contain_text("incomplete drafts")
     reason.fill(settled)
     expect(count).to_have_text("1 of 6 groups resolved · 1 flagged for recheck")
     check_layout(page)
@@ -601,12 +617,81 @@ def check_resolution_log(page, local, peer):
     expect(message).to_contain_text("Log verified.")
     expect(reminder).to_be_hidden()
 
+    # The second person worked on Pine, leaving Fir blank. Oak was already
+    # identical. A successful union must preserve Fir, even behind a filter.
+    parallel = json.loads(encode(expected))
+    parallel["groups"][1].update(outcome="open", reason="")
+    parallel["groups"][2].update(outcome="resolved", reason="Pine uses a weekday timetable.")
+    combined = json.loads(encode(expected))
+    combined["groups"][2] = parallel["groups"][2]
+    second_choice, second_reason = fields(1)
+    expect(second_choice).to_have_value("open")
+    # Pasted control characters in an existing reason would prevent export.
+    # A disjoint incoming note must remain unapplied until saving is possible.
+    disjoint = json.loads(encode(parallel))
+    disjoint["groups"][0].update(outcome="open", reason="")
+    # Firefox's keyboard input filters DEL. Set the pasted value explicitly
+    # and dispatch the same input event on the public field in every engine.
+    reason.evaluate("""(field, value) => {
+        field.value = value;
+        field.dispatchEvent(new Event('input', {bubbles:true}));
+    }""", settled + "\u007f")
+    expect(reason).to_have_value(settled + "\u007f")
+    open_log(log_file(disjoint), merge=True)
+    expect(message).to_contain_text("Nothing merged. Remove unsupported control characters")
+    expect(second_choice).to_have_value("open")
+    expect(second_reason).to_have_value("")
+    expect(reason).to_have_value(settled + "\u007f")
+    expect(count).to_have_text("1 of 6 groups resolved · 1 flagged for recheck")
+    expect(reminder).to_be_visible()
+    reason.fill(settled)
+    open_log(log_file(parallel), merge=True)
+    expect(message).to_contain_text("Merged 1 new group")
+    expect(count).to_have_text("2 of 6 groups resolved · 1 flagged for recheck")
+    expect(filters).to_have_value("conflict")
+    expect(reason).to_be_visible()
+    expect(reason).to_have_value(settled)
+    expect(second_reason).to_be_visible()
+    expect(second_reason).to_have_value(parallel["groups"][2]["reason"])
+    expect(second_choice).to_have_value("resolved")
+    open_log(log_file(parallel), merge=True)
+    expect(message).to_contain_text("No new notes")
+    expect(reminder).to_be_visible()
+    union = download(page, "Save log", "-resolutions.json")
+    assert union == log_file(combined)
+    open_log(union)
+    expect(reminder).to_be_hidden()
+
+    # Even a valid, compatible fourth note cannot be applied when another
+    # group conflicts. Report the precise positions and both reasons as text.
+    contested = json.loads(encode(parallel))
+    contested["groups"][0].update(reason="<b>Different desk</b>")
+    contested["groups"][3].update(outcome="recheck", reason="Check Elm")
+    open_log(log_file(contested), merge=True)
+    expect(message).to_contain_text("Nothing merged. 1 group")
+    conflicts = panel.locator("#log-conflicts")
+    conflicts.locator("summary").first.press("Enter")
+    conflicts.get_by_text("Here #1 · Second #1", exact=True).press("Enter")
+    expect(conflicts).to_contain_text(settled)
+    expect(conflicts).to_contain_text("<b>Different desk</b>")
+    expect(conflicts.locator("b")).to_have_count(0)
+    check_layout(page)
+    assert download(page, "Save log", "-resolutions.json") == union
+    expect(reminder).to_be_hidden()
+    with confirm_once(page, "Replace your resolution log with this file?"):
+        open_log(raw)
+    expect(conflicts).to_be_hidden()
+    assert download(page, "Save log", "-resolutions.json") == raw
+
     # Clearing the last item is also an edit. An old log must not undo it silently.
     filters.select_option("all")
     for pos in [0, 1]:
         choice, note = fields(pos)
         choice.select_option("open")
         note.fill("")
+    open_log(raw, merge=True)
+    expect(message).to_contain_text("Nothing merged. 2 groups")
+    expect(note).to_have_value("")
     expect(count).to_have_text("0 of 6 groups resolved · 0 flagged for recheck")
     with confirm_once(page, "Replace your resolution log with this file?", accept=False):
         open_log(raw)
@@ -618,7 +703,25 @@ def check_resolution_log(page, local, peer):
 
     # A different private draft must not prevent resumption with the same recorded rows.
     compare(page, encode(dict(peer, draft=dict(peer["draft"], observed="Later station draft"))))
-    open_log(raw)
+    # Legacy v1 used 'resolved' even when incomplete. Resume either format
+    # safely and export incomplete outcomes only as drafts.
+    legacy = json.loads(encode(staged))
+    legacy.update(format="review-resolutions-v1")
+    legacy["groups"][0].update(outcome="resolved")
+    open_log(log_file(legacy))
+    expect(message).to_contain_text("incomplete drafts")
+    expect(count).to_contain_text("1 still needs a reason")
+    assert download(page, "Save log", "-resolutions.json") == pending
+    close.click()
+    compare(page, encode(dict(peer, draft=dict(peer["draft"], observed="Later station draft"))))
+    open_log(pending)
+    expect(message).to_contain_text("Log opened.")
+    state, reason = fields(0)
+    expect(state).to_have_value("resolved")
+    expect(reason).to_have_value("")
+    expect(count).to_contain_text("0 of 6 groups resolved")
+    with confirm_once(page, "Replace your resolution log with this file?"):
+        open_log(raw)
     expect(message).to_contain_text("Log opened.")
     expect(count).to_have_text("1 of 6 groups resolved · 1 flagged for recheck")
     state, reason = fields(1)
@@ -652,6 +755,8 @@ def check_resolution_log(page, local, peer):
     reason.fill(new_note)
     open_log(raw)
     expect(message).to_contain_text("Could not open this log.")
+    open_log(raw, merge=True)
+    expect(message).to_contain_text("Nothing merged.")
     expect(reason).to_have_value(new_note)
     expect(state).to_have_value("open")
     expect(reminder).to_be_visible()
@@ -730,6 +835,20 @@ def check_transit_exchange(page):
     with confirm_once(page, "Export the recorded version"):
         finding = download(page, "Export this finding", "-finding.json")
     assert json.loads(finding) == dict(packet, rows=[rows[0]])
+    assert json.loads(download(page, "Save backup", ".json")) == local
+    # A reviewer can import their own finding by accident. Count copies once
+    # even if repeated, reordered or mixed with another reviewer's work.
+    duplicate = page.locator("#comparison-identical")
+    for data, count in (
+        (finding, 1),
+        (json.dumps(dict(packet, rows=rows[::-1])).encode(), 6),
+        (json.dumps(dict(packet, rows=[rows[0], rows[0], peer[1]])).encode(), 1),
+    ):
+        compare(page, data)
+        expect(duplicate).to_be_visible()
+        expect(duplicate).to_contain_text(f"{count} completed")
+        expect(duplicate).to_contain_text("independent")
+    page.locator("#close-comparison").click()
     assert json.loads(download(page, "Save backup", ".json")) == local
     warning = page.locator("#export-warning")
     expect(warning).to_contain_text("Editing entry 1")

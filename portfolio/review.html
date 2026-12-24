@@ -73,15 +73,22 @@
     </details>
     <div class="resolution-bar">
       <h3>Resolution log</h3>
-      <p class="comparison-help" id="log-help">Expand a group to record a decision and why. Save the log separately, then open it with the same two notebooks in the same order. It includes your new notes, group results and file checks, with no copies of the original answers. Keep all three files private.</p>
+      <p class="comparison-help" id="log-help">Expand a group to record a decision and why. Save the log separately. Open log checks your download or restores it with the same two notebooks in the same order. Keep all three files private. The log contains your notes, group results and file checks. It leaves out the original answers.</p>
+      <p class="comparison-help" id="merge-help">Working in parallel? Merge log adds notes for untouched groups. If any group has competing notes or outcomes, nothing changes. Keep both logs until you save and check the combined copy.</p>
       <p id="log-count" role="status"></p>
       <div class="actions">
         <button type="button" id="save-log" aria-describedby="log-help">Save log</button>
         <button type="button" id="open-log" aria-describedby="log-help">Open log</button>
+        <button type="button" id="merge-log" aria-describedby="merge-help">Merge log</button>
         <input type="file" id="log-file" accept=".json,application/json" hidden>
+        <input type="file" id="merge-file" accept=".json,application/json" hidden>
       </div>
       <p class="comparison-help" id="log-reminder" hidden>Save and reopen the log before leaving. Notebook backups exclude it.</p>
       <p class="comparison-help" id="log-message" role="status" aria-atomic="true"></p>
+      <details class="comparison-help" id="log-conflicts" hidden>
+        <summary>Review conflicting notes</summary>
+        <div id="log-conflict-list"></div>
+      </details>
     </div>
     <div class="comparison-tools">
       <label>Show <select id="comparison-filter" aria-controls="comparison-list"></select></label>
@@ -109,6 +116,7 @@
             <option value="sensitivity">Affect labeling · Assumption checks</option>
             <option value="omission">Affect labeling · Paired omissions</option>
             <option value="intervals">Affect labeling · Confidence intervals</option>
+            <option value="joint">Affect labeling · Source sensitivity</option>
             <option value="weights">Affect labeling · Study weights</option>
             <option value="evidarium">Evidarium · Citation exports</option>
             <option value="checks">DNAse · File checks</option>

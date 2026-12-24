@@ -7,7 +7,7 @@
     document.querySelector('meta[name="theme-color"]').content = value === "dark" ? "#2b2b2f" : "#f3f1ec";
     el("theme").textContent = value === "dark" ? "Light theme" : "Dark theme";
     el("back").href = "/?theme=" + value + "#research";
-    for (const [id, page] of [["estimates", "estimates"], ["notebook", "review"]]) {
+    for (const [id, page] of [["uncertain", "sources"], ["estimates", "estimates"], ["notebook", "review"]]) {
       el(id).href = "/" + page + ".html?theme=" + value;
     }
   }

@@ -10,6 +10,8 @@ from build_estimates import check_snapshot
 from estimates_check import check_estimates
 from build_influence import check_influence_data
 from influence_check import check_influence
+from build_sources import check_source_data
+from sources_check import check_sources
 from review_check import check_review
 
 ROOT = Path(__file__).resolve().parents[2] / "portfolio"
@@ -21,9 +23,11 @@ TYPES = {".html": "text/html", ".css": "text/css", ".js": "application/javascrip
 def check(engine):
     check_snapshot()
     check_influence_data()
+    check_source_data()
     headers = {h["key"]: h["value"] for entry in json.loads((ROOT / "vercel.json").read_text())["headers"]
                if entry["source"] == "/(.*)" for h in entry["headers"]}
-    allowed = {"influence.html", "influence.js", "influence.css", "influence-data.js",
+    allowed = {"sources.html", "sources.css", "sources.js", "sources-data.js",
+               "influence.html", "influence.js", "influence.css", "influence-data.js",
                "estimates.html", "estimates.js", "estimates.css", "estimates-data.js", "portfolio.css",
                "theme.js", "mark.svg", "fonts/newsreader.woff2", "fonts/hanken.woff2",
                "review.html", "review.js", "review-compare.js", "review.css"}
@@ -53,11 +57,12 @@ def check(engine):
                 check_estimates(page, ORIGIN)
                 assert not errors, errors
                 check_influence(page, ORIGIN)
+                check_sources(page, ORIGIN)
                 check_review(page, ORIGIN)
                 assert not errors, errors
                 ctx.close()
                 print("PASS", engine, browser.version, width, height,
-                      "96 estimates, 240 intervals, 108 study influence views, seven data failures and reset,",
+                      "96 estimates, 240 intervals, 108 study influence views, 864 source views, seven data failures and reset,",
                       "review exchanges, filters and backup checks", flush=True)
         finally:
             browser.close()
