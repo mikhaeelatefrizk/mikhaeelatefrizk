@@ -98,6 +98,22 @@
       requestAnimationFrame(()=>workspace(true));
     }
     if(isB){
+      // Firefox can stop scrolling once just one line of a wrapped link
+      // is visible. Keep the whole focus outline inside the open index.
+      menu.addEventListener('focusin', event => {
+        const item = event.target;
+        requestAnimationFrame(() => {
+          if (!menu.open || shadow.activeElement !== item) return;
+          const box = menu.getBoundingClientRect();
+          const link = item.getBoundingClientRect();
+          const pad = 7; // 2px outline plus its 5px offset.
+          if (link.top < box.top + pad || link.height + 2 * pad > box.height) {
+            menu.scrollTop += link.top - box.top - pad;
+          } else if (link.bottom > box.bottom - pad) {
+            menu.scrollTop += link.bottom - box.bottom + pad;
+          }
+        });
+      });
       // Safari may render the decorative arrow as a blue emoji. Keep the
       // anchor, its listeners and any visible link text intact.
       const template = document.createElement('template');
