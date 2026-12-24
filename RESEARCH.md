@@ -63,13 +63,13 @@ If a save stops midway, retry from the same job. MediaGrab checks earlier copies
 
 ## Audit a reported number
 
-The [Gulf genomics portfolio snapshot](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/tree/9fc369148adb2ce99df6c3564249f5b4896e6010) contains five AI-assisted work samples. Each sample links back to [instructions for citing the exact file](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/blob/9fc369148adb2ce99df6c3564249f5b4896e6010/README.md#citing-a-work-sample). From an extracted copy of that revision, run this offline with Python 3.9 or newer.
+The [Gulf genomics portfolio snapshot](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/tree/02b8d368035463740d3a537729aa4bebd7a67b72) contains five AI-assisted work samples. Each sample links back to [instructions for citing the exact file](https://github.com/mikhaeelatefrizk/gulf-genomics-portfolio/blob/02b8d368035463740d3a537729aa4bebd7a67b72/README.md#citing-a-work-sample). From an extracted copy of that revision, run this offline with Python 3.9 or newer.
 
 ```sh
 python -B tools/review_snapshot.py --json
 ```
 
-Record the source file, digest and README location for the figure you checked. A match establishes consistency between archived files. Scientific interpretation and independent reproduction remain open.
+Run `python -B tools/review_snapshot.py --cite follow_up` to get a citation for a single claim. In a Git checkout, add `--pin` to verify the committed files and include permanent links. Record the source file, digest and README location for the figure you checked. A match establishes consistency between archived files. Scientific interpretation and independent reproduction remain open.
 
 ## Try the Bindsight welcome page
 
@@ -93,7 +93,13 @@ Use the [public Bindsight viewer](https://bindsight-research.mikhaeelatef.chatgp
 2. Have your colleague use **Open question** to answer it independently. This starts a draft and keeps previously completed answers. **Open backup** replaces the entire notebook. Record one answer each for the exact same source, location, revision and claim. Save separate backups before comparing.
 3. Expand an entry and choose **Export this finding** to download just that recorded answer. If you removed a name or other detail, choose **Update entry** first. Until then the recorded answer may still contain it. A backup includes both versions while you edit. Choose **Share copy** for all completed entries. Both include notes and roles and omit drafts and the comparison file. Check for private material and share only with permission.
 4. Choose **Compare backup** to read the second file locally. Each person judges their own expectation. Both might choose Matches while recording different departure times. **Different decisions** shows opposite judgments. **Different observations** checks the exact text, including spacing. A pair can count in both. These counts cover unique pairs at the same revision with two explicit judgments. Check unverified entries, other versions and ambiguous duplicates separately. Differences in the project, URL, location or claim create separate items. If all completed entries are identical, check that you opened two independent files.
-5. Keep both originals. Revisit the source together and record the reasoning behind any resolution in a separate notebook. Agreement alone cannot establish independence or validate a scientific claim.
+5. Keep both originals. Open a group to record a **Review outcome** and why. If a source is unavailable, choose **Needs another check**. Write the reason before counting a group as **Resolved**. Changing the outcome leaves both findings and their disagreement counts intact. Agreement alone cannot establish independence or validate a scientific claim.
+
+### Save a resolution log
+
+Use **Save log**, then **Open log** and select that download to check it. Ordinary backups exclude the log. The log covers all groups even when you filter the display. Keep notes brief and omit identifying details. This unencrypted file contains the new notes, group results, entry numbers, field names and checksums. It omits the original answer text and drafts. The limit is 8 MiB. Keep these files private.
+
+To continue later, use **Open backup** for the first notebook, **Compare backup** for the second and **Open log** for the original, unedited log. You need the same completed entries in the same order, including the recorded times and roles. Drafts may differ. Checksums help detect changes. They cannot prove who wrote a note. Save a copy before editing a recorded entry, replacing either notebook or leaving the comparison.
 
 **Export CSV** uses the [review record](review-record.csv) columns and excludes unfinished edits. It prefixes formula-like text with an apostrophe. Use the JSON backup for exact text. Neither file is encrypted. Share only after reviewing the contents.
 

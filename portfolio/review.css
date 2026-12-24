@@ -106,3 +106,10 @@ textarea { resize: vertical; min-height: 4.6rem; }
   .pair { grid-template-columns: minmax(0,1fr); }
   .actions button { flex: 1 1 auto; padding-inline: .65rem; }
 }
+.resolution-bar { margin: 1rem 0; padding: 1rem; background: var(--raise); }
+.resolution-bar h3 { font: 500 1.45rem/1.15 var(--serif); margin: 0; }
+#log-count { margin-top: .75rem; font-weight: 600; }
+#log-reminder, .resolution-badge { color: var(--gold); }
+#log-message:empty, .resolution-badge:empty { display: none; }
+.resolution { padding: 0 .9rem 1rem; border-inline-start: 3px solid var(--gold); }
+.resolution select { max-width: 22rem; }

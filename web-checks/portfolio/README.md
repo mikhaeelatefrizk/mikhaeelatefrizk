@@ -6,7 +6,7 @@ Pull requests run checks only. The publisher must use a successful push to main 
 
 Revert an unwanted change in Git and let the same checks run. For urgent recovery, restore the previous verified deployment in Vercel and ensure main is corrected before releasing again.
 
-Run `python web-checks/portfolio/check.py` from the repository root with Node, Python and Playwright Chromium available. This includes the notebook matching tests, followed by guest browser checks. The browser downloads fictional questions, individual findings and complete records. It verifies the exact fields in each file, checks that comparisons preserve drafts, and distinguishes differences in observed text from differences in decisions. A transit example checks overlapping filters, identical files and canceled imports. After page load, attempts to send review data over the network fail the test.
+Run `python web-checks/portfolio/check.py` from the repository root with Node, Python and Playwright Chromium available. This includes the notebook matching tests, followed by guest browser checks. The browser downloads fictional questions, individual findings and complete records. It verifies the exact fields in each file, checks that comparisons preserve drafts, and distinguishes differences in observed text from differences in decisions. A transit example checks overlapping filters, identical files and canceled imports. Two fictional reviewers track a disagreement in a separate resolution log. The test reconstructs both fingerprints and the expected file independently, checks all groups while filtered and checks that corrupted, mismatched or outdated files leave edits intact. After page load, attempts to send review data over the network fail the test.
 
 ## Interval explorer
 
