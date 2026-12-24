@@ -4,7 +4,7 @@ I build research software in Cairo. My work focuses on a question that comes up 
 
 [Portfolio and short films](https://mikhaeelwahba.vercel.app/) · [Research identity on ORCID](https://orcid.org/0009-0006-1069-9558)
 
-[Open the review notebook](https://mikhaeelwahba.vercel.app/review.html) · [Researcher’s guide](https://github.com/mikhaeelatefrizk/mikhaeelatefrizk/blob/main/RESEARCH.md) · [Download a blank review record](https://raw.githubusercontent.com/mikhaeelatefrizk/mikhaeelatefrizk/main/review-record.csv)
+[Explore confidence intervals](https://mikhaeelwahba.vercel.app/estimates.html) · [Open the review notebook](https://mikhaeelwahba.vercel.app/review.html) · [Researcher’s guide](https://github.com/mikhaeelatefrizk/mikhaeelatefrizk/blob/main/RESEARCH.md) · [Download a blank review record](https://raw.githubusercontent.com/mikhaeelatefrizk/mikhaeelatefrizk/main/review-record.csv)
 
 ## Selected work
 
